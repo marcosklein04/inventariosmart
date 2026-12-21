@@ -22,17 +22,17 @@ PostgreSQL está en el mismo servidor y no se publica a internet. Sin Docker. Lo
 ## Primera vez
 
 ```bash
-sudo useradd --system --create-home --shell /bin/bash inventario
-sudo install -d -o inventario -g inventario /srv/inventario
-sudo install -d -o inventario -g inventario -m 700 /var/backups/inventariosmart
-sudo -H -u inventario git clone https://github.com/marcosklein04/inventariosmart.git /srv/inventario
+sudo useradd --create-home --shell /bin/bash devs  # el usuario de todas las webs del servidor
+sudo install -d -o devs -g devs /srv/inventario
+sudo install -d -o devs -g devs -m 700 /var/backups/inventariosmart
+sudo -H -u devs git clone https://github.com/marcosklein04/inventariosmart.git /srv/inventario
 cd /srv/inventario
 sudo bash deploy/crear-base.sh        # imprime SECRET_KEY, DATABASE_URL y DIRECT_URL, con claves nuevas
-sudo -u inventario install -m 600 /dev/null apps/backend/.env
-sudo -u inventario install -m 600 /dev/null apps/web/.env.production
+sudo -u devs install -m 600 /dev/null apps/backend/.env
+sudo -u devs install -m 600 /dev/null apps/web/.env.production
 ```
 
-Completar los dos archivos (`sudo -u inventario nano …`). La lista completa está en el `.env.example` de cada carpeta.
+Completar los dos archivos (`sudo -u devs nano …`). La lista completa está en el `.env.example` de cada carpeta.
 
 ```bash
 # apps/backend/.env
@@ -68,13 +68,13 @@ El dominio está en Cloudflare en **SSL/TLS Full (strict)**: todo sitio en Proxi
 da error 526.
 
 Verificar que `https://inventario.softstudio.com.ar/api/v1/health` responda `"db":"ok"`, entrar a la web, recargar una
-pantalla interna y probar el respaldo: `sudo -u inventario bash deploy/respaldo.sh`.
+pantalla interna y probar el respaldo: `sudo -u devs bash deploy/respaldo.sh`.
 
 Sin `EMAIL_URL` los correos sólo se escriben en el registro, y sin `ANTHROPIC_API_KEY` el asistente contesta que no está
 disponible. El resto funciona igual.
 
 Las alertas (07:00), los reportes (lunes 08:00) y los indicadores (09:00) salen de `/etc/cron.d/inventario`, en hora
-de Buenos Aires. Para correr una a mano: `cd apps/backend && sudo -u inventario ../../.venv/bin/python manage.py alertas`.
+de Buenos Aires. Para correr una a mano: `cd apps/backend && sudo -u devs ../../.venv/bin/python manage.py alertas`.
 Su resultado: `journalctl -t inventario-tareas`.
 
 ## Traer los datos de Neon
@@ -91,7 +91,7 @@ Pegar la cadena y Enter (no se ve). Después:
 
 ```bash
 (umask 077; pg_dump "$NEON" --format=custom --no-owner --no-privileges > ~/neon.dump); unset NEON
-sudo -u inventario pg_restore -d inventariosmart --no-owner --no-privileges --exit-on-error < ~/neon.dump
+sudo -u postgres pg_restore -d inventariosmart --role=inventario --no-owner --no-privileges --exit-on-error < ~/neon.dump
 ```
 
 La primera publicación reconoce esa base, no toca los datos y le devuelve los permisos a `app_api`. Si avisa que está
@@ -146,7 +146,7 @@ La API lee el plan en cada pedido: el cambio aplica sin reiniciar la API.
 
 ## Volver atrás
 
-- **Código:** en `/srv/inventario`, `sudo -H -u inventario git revert <commit>` (o publicar el arreglo en `main`) y
+- **Código:** en `/srv/inventario`, `sudo -H -u devs git revert <commit>` (o publicar el arreglo en `main`) y
   `sudo bash deploy/actualizar.sh`.
 - **Datos:** desde el respaldo diario: [restore.md](restore.md).
 

@@ -5,7 +5,7 @@ After=network-online.target postgresql.service
 Wants=network-online.target inventario-tiendanube.service
 
 [Service]
-User=inventario
+User=devs
 WorkingDirectory=/srv/inventario/apps/backend
 # Un solo proceso: el límite de pedidos se cuenta en su memoria.
 ExecStart=/srv/inventario/.venv/bin/gunicorn config.wsgi --bind 127.0.0.1:3000 --threads 8 --timeout 120

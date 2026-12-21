@@ -1,8 +1,8 @@
 # /etc/cron.d/inventario
-30 4 * * * inventario bash /srv/inventario/deploy/respaldo.sh 2>&1 | logger -t inventario-respaldo
+30 4 * * * devs bash /srv/inventario/deploy/respaldo.sh 2>&1 | logger -t inventario-respaldo
 
 # Se intentan cada hora y corren a la que corresponde en Buenos Aires, esté como esté el reloj del
 # servidor. El 1 es lunes.
-0 * * * * inventario bash /srv/inventario/deploy/tarea.sh alertas 07 2>&1 | logger -t inventario-tareas
-0 * * * * inventario bash /srv/inventario/deploy/tarea.sh reportes 08 1 2>&1 | logger -t inventario-tareas
-0 * * * * inventario bash /srv/inventario/deploy/tarea.sh indicadores 09 2>&1 | logger -t inventario-tareas
+0 * * * * devs bash /srv/inventario/deploy/tarea.sh alertas 07 2>&1 | logger -t inventario-tareas
+0 * * * * devs bash /srv/inventario/deploy/tarea.sh reportes 08 1 2>&1 | logger -t inventario-tareas
+0 * * * * devs bash /srv/inventario/deploy/tarea.sh indicadores 09 2>&1 | logger -t inventario-tareas

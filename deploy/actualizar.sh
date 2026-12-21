@@ -2,7 +2,7 @@
 # Publica la última versión, y también la primera: sudo bash deploy/actualizar.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-como() { sudo -H -u inventario "$@"; }
+como() { sudo -H -u devs "$@"; }
 
 # Dentro de una función: git puede cambiar este archivo mientras corre.
 publicar() {
