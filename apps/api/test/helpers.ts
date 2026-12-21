@@ -1,4 +1,7 @@
+import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { resolve } from 'node:path';
+import { ConfigService } from '@nestjs/config';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
@@ -61,6 +64,7 @@ export async function crearAppDePrueba(
   /** Reemplazos extra de proveedores (p. ej. el modelo real del asistente). */
   ajustar: (modulo: TestingModuleBuilder) => TestingModuleBuilder = (modulo) => modulo,
 ): Promise<AppDePrueba> {
+  if (process.env['BACKEND'] === 'django') return crearAppDjango();
   const moduleRef = await ajustar(
     Test.createTestingModule({ imports: [AppModule], controllers })
       .overrideProvider(TokenVerifier)
@@ -69,46 +73,85 @@ export async function crearAppDePrueba(
   const app = moduleRef.createNestApplication({ bufferLogs: true });
   configurarApp(app);
   await app.init();
-  const prisma = app.get(PrismaService);
-
-  /**
-   * Limpieza como propietaria de la base: `app_api` no puede borrar `movimiento`
-   * (inmutabilidad, RN-07) y RLS no aplica a la propietaria.
-   */
-  const limpiar = async () => {
-    await comoPropietaria(async (owner) => {
-      const usuarios = await owner.usuario.findMany({
-        where: { email: { endsWith: `@${DOMINIO}` } },
-        select: { comercioId: true },
-      });
-      const comercios = [...new Set(usuarios.map((u) => u.comercioId))];
-      // Tablas de negocio primero (FK a comercio), después usuarios y comercios.
-      await owner.tiendaNubePedido.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.tiendaNubeVariante.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.tiendaNube.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.cambioPlan.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.mensajeAsistente.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.conversacion.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.remarcacionItem.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.remarcacion.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.precioVentaHistorial.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.reporteSemanal.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.ordenCompraItem.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.ordenCompra.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.alerta.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.gasto.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.movimiento.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.precioProveedor.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.producto.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.proveedor.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.usuario.deleteMany({ where: { email: { endsWith: `@${DOMINIO}` } } });
-      await owner.usuario.deleteMany({ where: { comercioId: { in: comercios } } });
-      await owner.comercio.deleteMany({ where: { id: { in: comercios } } });
-    });
-    await app.close();
+  return {
+    app,
+    prisma: app.get(PrismaService),
+    http: () => request(app.getHttpServer()),
+    limpiar: async () => {
+      await limpiarBase();
+      await app.close();
+    },
   };
+}
 
-  return { app, prisma, http: () => request(app.getHttpServer()), limpiar };
+/** Las mismas pruebas contra la API en Django: BACKEND=django pnpm test:e2e. */
+async function crearAppDjango(): Promise<AppDePrueba> {
+  const servidor = spawn('python', ['-m', 'pruebas.servidor'], {
+    cwd: resolve(__dirname, '../../backend'),
+    env: { ...process.env, SECRET_KEY: 'solo-para-pruebas', PYTHONUTF8: '1' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const puerto = await new Promise<string>((ok, mal) => {
+    servidor.stdout.on('data', (d: Buffer) => {
+      const m = /puerto (\d+)/.exec(d.toString());
+      if (m) ok(m[1]!);
+    });
+    servidor.once('exit', (codigo) => mal(new Error(`Django no arrancó (${codigo})`)));
+  });
+  const prisma = new PrismaService(
+    new ConfigService({ DATABASE_URL: process.env['DATABASE_URL'] }),
+  );
+  const app = new Proxy({} as INestApplication, {
+    get() {
+      throw new Error('Esta prueba usa la aplicación de Nest por dentro: falta pasarla a Django.');
+    },
+  });
+  return {
+    app,
+    prisma,
+    http: () => request(`http://127.0.0.1:${puerto}`),
+    limpiar: async () => {
+      servidor.kill();
+      await limpiarBase();
+      await prisma.onModuleDestroy();
+    },
+  };
+}
+
+/**
+ * Limpieza como propietaria de la base: `app_api` no puede borrar `movimiento`
+ * (inmutabilidad, RN-07) y RLS no aplica a la propietaria.
+ */
+async function limpiarBase(): Promise<void> {
+  await comoPropietaria(async (owner) => {
+    const usuarios = await owner.usuario.findMany({
+      where: { email: { endsWith: `@${DOMINIO}` } },
+      select: { comercioId: true },
+    });
+    const comercios = [...new Set(usuarios.map((u) => u.comercioId))];
+    // Tablas de negocio primero (FK a comercio), después usuarios y comercios.
+    await owner.tiendaNubePedido.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.tiendaNubeVariante.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.tiendaNube.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.cambioPlan.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.mensajeAsistente.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.conversacion.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.remarcacionItem.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.remarcacion.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.precioVentaHistorial.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.reporteSemanal.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.ordenCompraItem.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.ordenCompra.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.alerta.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.gasto.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.movimiento.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.precioProveedor.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.producto.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.proveedor.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.usuario.deleteMany({ where: { email: { endsWith: `@${DOMINIO}` } } });
+    await owner.usuario.deleteMany({ where: { comercioId: { in: comercios } } });
+    await owner.comercio.deleteMany({ where: { id: { in: comercios } } });
+  });
 }
 
 export const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

@@ -16,3 +16,7 @@ apps/api/src/generated/
 herramientas/visuales/out/
 # Fuente de Natural Earth del generador de mapas (12 MB; se baja con verificación SHA-256).
 herramientas/mapas/fuente/
+
+# Django
+__pycache__/
+.venv/

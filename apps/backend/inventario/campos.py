@@ -1,0 +1,31 @@
+"""Piezas para que los modelos coincidan con los tipos de PostgreSQL."""
+
+from django.db import models
+from django.utils import timezone
+
+
+def ahora():
+    """Con milisegundos, la precisión de las columnas: lo guardado y lo devuelto son iguales."""
+    t = timezone.now()
+    return t.replace(microsecond=t.microsecond // 1000 * 1000)
+
+
+class EnumPg(models.CharField):
+    """Columna de un tipo enum de PostgreSQL ya existente."""
+
+    def __init__(self, tipo, opciones=None, **kwargs):
+        self.tipo = tipo
+        if opciones is not None:
+            kwargs["choices"] = opciones.choices
+        kwargs.setdefault("max_length", 40)
+        super().__init__(**kwargs)
+
+    def deconstruct(self):
+        nombre, ruta, args, kwargs = super().deconstruct()
+        return nombre, ruta, [self.tipo, *args], kwargs
+
+    def db_type(self, connection):
+        return self.tipo
+
+    def cast_db_type(self, connection):
+        return self.tipo

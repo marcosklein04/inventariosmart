@@ -1,0 +1,77 @@
+"""Configuración. Los valores salen de variables de entorno o de `.env` (ver `.env.example`)."""
+
+import base64
+import json
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+env = environ.Env()
+env.read_env(BASE_DIR / ".env")
+
+DEBUG = env.bool("DEBUG", False)
+SECRET_KEY = env("SECRET_KEY")
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+
+INSTALLED_APPS = ["django.contrib.postgres", "rest_framework", "inventario"]
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "inventario.middleware.CorsMiddleware",
+    "inventario.middleware.TenantMiddleware",
+    "inventario.middleware.LimiteMiddleware",
+]
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+APPEND_SLASH = False
+
+# `default` entra con app_api, sujeto a la seguridad por fila. `duenio` es sólo para migrar:
+#   python manage.py migrate --database duenio
+DATABASES = {
+    "default": {
+        **env.db_url("DATABASE_URL"),
+        # Un pedido es una transacción: se guarda todo o nada, y en ella rige el comercio (tenant.py).
+        "ATOMIC_REQUESTS": True,
+        "CONN_MAX_AGE": env.int("CONN_MAX_AGE", 60),
+        "CONN_HEALTH_CHECKS": True,
+    },
+}
+if env.str("DIRECT_URL", ""):
+    DATABASES["duenio"] = env.db_url("DIRECT_URL")
+
+LANGUAGE_CODE = "es-ar"
+TIME_ZONE = "America/Argentina/Buenos_Aires"
+USE_TZ = True
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# Una remarcación o una importación de 5.000 productos entra en 2 MB.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+
+REST_FRAMEWORK = {
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "EXCEPTION_HANDLER": "inventario.errores.manejador",
+    "UNAUTHENTICATED_USER": None,
+    "NON_FIELD_ERRORS_KEY": "_",
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"linea": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "handlers": {"consola": {"class": "logging.StreamHandler", "formatter": "linea"}},
+    "root": {"handlers": ["consola"], "level": env.str("LOG_LEVEL", "info").upper()},
+}
+
+CORS_ORIGINS = env.list("CORS_ORIGINS", default=["http://localhost:5173"])
+WEB_URL = env.str("WEB_URL", "http://localhost:5173")
+
+
+def _proyecto_firebase():
+    # Sirve la credencial de la versión anterior (JSON en base64); sólo se usa el nombre del proyecto.
+    cuenta = env.str("FIREBASE_SERVICE_ACCOUNT_JSON", "")
+    return json.loads(base64.b64decode(cuenta))["project_id"] if cuenta else ""
+
+
+FIREBASE_PROJECT_ID = env.str("FIREBASE_PROJECT_ID", "") or _proyecto_firebase()
+VERIFICADOR_TOKEN = "inventario.firebase.verificar"
