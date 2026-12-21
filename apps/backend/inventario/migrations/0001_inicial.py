@@ -115,7 +115,7 @@ class Migration(migrations.Migration):
                 ('recibida_en', models.DateTimeField(blank=True, null=True)),
                 ('cancelada_en', models.DateTimeField(blank=True, null=True)),
                 ('creado_en', models.DateTimeField(default=inventario.campos.ahora)),
-                ('actualizado_en', models.DateTimeField(auto_now=True)),
+                ('actualizado_en', inventario.campos.FechaEdicion(auto_now=True)),
                 ('comercio', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='+', to='inventario.comercio')),
             ],
             options={
@@ -165,7 +165,7 @@ class Migration(migrations.Migration):
                 ('dias_anticipacion_alerta', models.SmallIntegerField(default=3)),
                 ('activo', models.BooleanField(default=True)),
                 ('creado_en', models.DateTimeField(default=inventario.campos.ahora)),
-                ('actualizado_en', models.DateTimeField(auto_now=True)),
+                ('actualizado_en', inventario.campos.FechaEdicion(auto_now=True)),
                 ('comercio', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='+', to='inventario.comercio')),
             ],
             options={
@@ -209,7 +209,7 @@ class Migration(migrations.Migration):
                 ('notas', models.CharField(blank=True, max_length=500, null=True)),
                 ('activo', models.BooleanField(default=True)),
                 ('creado_en', models.DateTimeField(default=inventario.campos.ahora)),
-                ('actualizado_en', models.DateTimeField(auto_now=True)),
+                ('actualizado_en', inventario.campos.FechaEdicion(auto_now=True)),
                 ('comercio', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='+', to='inventario.comercio')),
             ],
             options={
@@ -270,7 +270,7 @@ class Migration(migrations.Migration):
                 ('enviado_en', models.DateTimeField(blank=True, null=True)),
                 ('motivo_no_envio', inventario.campos.EnumPg('motivo_no_envio_reporte', blank=True, choices=[('SIN_PROVEEDOR', 'Sin Proveedor'), ('ENVIO_FALLIDO', 'Envio Fallido'), ('SIN_DESTINATARIOS', 'Sin Destinatarios')], max_length=40, null=True)),
                 ('generado_en', models.DateTimeField(default=inventario.campos.ahora)),
-                ('actualizado_en', models.DateTimeField(auto_now=True)),
+                ('actualizado_en', inventario.campos.FechaEdicion(auto_now=True)),
                 ('comercio', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='+', to='inventario.comercio')),
             ],
             options={
@@ -441,7 +441,7 @@ class Migration(migrations.Migration):
                 ('fin', models.DateField(blank=True, null=True)),
                 ('notas', models.CharField(blank=True, max_length=300, null=True)),
                 ('creado_en', models.DateTimeField(default=inventario.campos.ahora)),
-                ('actualizado_en', models.DateTimeField(auto_now=True)),
+                ('actualizado_en', inventario.campos.FechaEdicion(auto_now=True)),
                 ('comercio', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='+', to='inventario.comercio')),
                 ('usuario', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='gastos', to='inventario.usuario')),
             ],
@@ -482,7 +482,9 @@ def crear_base(apps, schema_editor):
                 "La base es de una versión anterior y está incompleta: aplicá primero las "
                 "migraciones que faltan de la API anterior."
             )
+        # La API sólo la lee: `runserver` avisa si falta aplicar una migración.
         c.execute("REVOKE ALL ON TABLE django_migrations FROM app_api")
+        c.execute("GRANT SELECT ON TABLE django_migrations TO app_api")
 
 
 # La base la crea el SQL; las operaciones generadas sólo le cuentan a Django cómo quedó.

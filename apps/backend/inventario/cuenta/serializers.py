@@ -76,7 +76,3 @@ class CambioPlanSerializer(serializers.Serializer):
         error_messages={"invalid_choice": _elegir, "required": _elegir, "null": _elegir},
     )
 
-
-class PaginaSerializer(serializers.Serializer):
-    cursor = serializers.CharField(max_length=400, required=False)
-    limit = serializers.IntegerField(min_value=1, max_value=100, default=25)

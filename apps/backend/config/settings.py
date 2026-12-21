@@ -26,8 +26,7 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 APPEND_SLASH = False
 
-# `default` entra con app_api, sujeto a la seguridad por fila. `duenio` es sólo para migrar:
-#   python manage.py migrate --database duenio
+# `default` entra con app_api, sujeto a la seguridad por fila. `duenio` es sólo para `migrate`.
 DATABASES = {
     "default": {
         **env.db_url("DATABASE_URL"),

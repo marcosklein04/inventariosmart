@@ -29,3 +29,12 @@ class EnumPg(models.CharField):
 
     def cast_db_type(self, connection):
         return self.tipo
+
+
+class FechaEdicion(models.DateTimeField):
+    """`auto_now` con la misma precisión que la columna."""
+
+    def pre_save(self, instancia, add):
+        valor = ahora()
+        setattr(instancia, self.attname, valor)
+        return valor

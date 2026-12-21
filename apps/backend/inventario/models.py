@@ -11,7 +11,7 @@ from decimal import Decimal
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
-from .campos import EnumPg, ahora
+from .campos import EnumPg, FechaEdicion, ahora
 from .managers import DelComercioManager
 
 
@@ -200,7 +200,7 @@ class Producto(models.Model):
     proveedor_principal = models.ForeignKey("Proveedor", models.SET_NULL, related_name="productos_principales", null=True, blank=True)
     activo = models.BooleanField(default=True)
     creado_en = models.DateTimeField(default=ahora)
-    actualizado_en = models.DateTimeField(auto_now=True)
+    actualizado_en = FechaEdicion(auto_now=True)
 
     objects = DelComercioManager()
     todos = models.Manager()
@@ -244,7 +244,7 @@ class Gasto(models.Model):
     notas = models.CharField(max_length=300, null=True, blank=True)
     usuario = models.ForeignKey("Usuario", models.PROTECT, related_name="gastos")
     creado_en = models.DateTimeField(default=ahora)
-    actualizado_en = models.DateTimeField(auto_now=True)
+    actualizado_en = FechaEdicion(auto_now=True)
 
     objects = DelComercioManager()
     todos = models.Manager()
@@ -273,7 +273,7 @@ class Proveedor(models.Model):
     notas = models.CharField(max_length=500, null=True, blank=True)
     activo = models.BooleanField(default=True)
     creado_en = models.DateTimeField(default=ahora)
-    actualizado_en = models.DateTimeField(auto_now=True)
+    actualizado_en = FechaEdicion(auto_now=True)
 
     objects = DelComercioManager()
     todos = models.Manager()
@@ -411,7 +411,7 @@ class OrdenCompra(models.Model):
     recibida_en = models.DateTimeField(null=True, blank=True)
     cancelada_en = models.DateTimeField(null=True, blank=True)
     creado_en = models.DateTimeField(default=ahora)
-    actualizado_en = models.DateTimeField(auto_now=True)
+    actualizado_en = FechaEdicion(auto_now=True)
 
     objects = DelComercioManager()
     todos = models.Manager()
@@ -454,7 +454,7 @@ class ReporteSemanal(models.Model):
     enviado_en = models.DateTimeField(null=True, blank=True)
     motivo_no_envio = EnumPg("motivo_no_envio_reporte", MotivoNoEnvioReporte, null=True, blank=True)
     generado_en = models.DateTimeField(default=ahora)
-    actualizado_en = models.DateTimeField(auto_now=True)
+    actualizado_en = FechaEdicion(auto_now=True)
 
     objects = DelComercioManager()
     todos = models.Manager()

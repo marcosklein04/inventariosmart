@@ -9,6 +9,7 @@ from ..api import Vista, VistaPublica, iso, permite, sin_ceros
 from ..campos import ahora
 from ..cursor import por_fecha
 from ..models import CambioPlan, Comercio, Producto, Usuario
+from ..validadores import PaginaSerializer
 from . import serializers as s
 
 
@@ -201,7 +202,7 @@ class CambiarPlan(Vista):
 class HistorialPlan(Vista):
     @permite("DUENIO")
     def get(self, request):
-        q = self.consulta(s.PaginaSerializer)
+        q = self.consulta(PaginaSerializer)
         filas, siguiente = por_fecha(
             CambioPlan.objects.select_related("usuario"), "creado_en", q.get("cursor"), q["limit"]
         )

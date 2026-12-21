@@ -36,6 +36,22 @@ def decodificar(cursor, cantidad):
     return partes
 
 
+def por_nombre(consulta, cursor, limite):
+    """Una página en orden alfabético. Devuelve (filas, siguiente_cursor)."""
+    if cursor:
+        nombre, id_ = decodificar(cursor, 2)
+        try:
+            id_ = uuid.UUID(id_)
+        except ValueError as exc:
+            raise invalido() from exc
+        consulta = consulta.filter(Q(nombre__gt=nombre) | Q(nombre=nombre, id__gt=id_))
+    filas = list(consulta.order_by("nombre", "id")[: limite + 1])
+    pagina = filas[:limite]
+    if len(filas) <= limite:
+        return pagina, None
+    return pagina, codificar(pagina[-1].nombre, str(pagina[-1].id))
+
+
 def por_fecha(consulta, campo, cursor, limite):
     """Una página del más nuevo al más viejo. Devuelve (filas, siguiente_cursor)."""
     if cursor:
