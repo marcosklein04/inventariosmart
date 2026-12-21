@@ -67,7 +67,7 @@ describe('plantilla del reporte semanal (HU-09, design D5)', () => {
     const c = armarSemanal(
       'Repuestos Carlos',
       contenido,
-      'https://inventariosmart0.vercel.app/',
+      'https://inventariosmart.example/',
       'rep-1',
     );
     expect(c.asunto).toBe('Tu semana en Repuestos Carlos · 14 sept al 20 sept');
@@ -78,10 +78,10 @@ describe('plantilla del reporte semanal (HU-09, design D5)', () => {
     expect(c.html).toContain('Comprar más barato');
     expect(c.html).toContain('ahorro <b>$ 20.400,00</b>');
     expect(c.html).toContain('Reposición urgente');
-    expect(c.html).toContain('href="https://inventariosmart0.vercel.app/reportes/rep-1"');
+    expect(c.html).toContain('href="https://inventariosmart.example/reportes/rep-1"');
     expect(c.texto).toContain('Margen neto: $ -58.776,90 (-51,91 %)');
     expect(c.texto).toContain('- Filtro <Aire>: 30 vendidas, 34,85 % de margen, $ 33.694,20');
-    expect(c.texto).toContain('Ver el reporte: https://inventariosmart0.vercel.app/reportes/rep-1');
+    expect(c.texto).toContain('Ver el reporte: https://inventariosmart.example/reportes/rep-1');
   });
 
   it('sin ventas ni oportunidades lo dice en lenguaje claro', () => {

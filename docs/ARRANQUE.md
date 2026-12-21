@@ -43,7 +43,7 @@ openspec validate --all
 En Claude Code, dentro del repo:
 
 ```
-/opsx:propose sprint0-esqueleto: monorepo pnpm, NestJS con Prisma y /health y Swagger, React+Vite con login Google y GET /me, Flutter que llama a /health, CI en GitHub Actions y deploy a Railway + Vercel. Es tooling e infraestructura: skip_specs.
+/opsx:propose sprint0-esqueleto: monorepo pnpm, NestJS con Prisma y /health y Swagger, React+Vite con login Google y GET /me, Flutter que llama a /health, CI en GitHub Actions y deploy a Railway y la web en un VPS. Es tooling e infraestructura: skip_specs.
 ```
 
 Revisá proposal → design → tasks antes de aplicar. Luego:
@@ -52,7 +52,7 @@ Revisá proposal → design → tasks antes de aplicar. Luego:
 /opsx:apply
 ```
 
-Listo cuando: `https://<api>.up.railway.app/health` responde, la web en Vercel muestra
+Listo cuando: `https://<api>.up.railway.app/health` responde, la web en el VPS muestra
 el botón de Google, y `flutter run` muestra el JSON de `/health`.
 
 ## Día 4 · Change 2: `auth-tenancy` (HU-11)
@@ -83,7 +83,7 @@ y ese directorio pasa a ser la especificación viva que se entrega con la tesis.
 
 ## Cuentas a crear (una sola vez)
 
-Firebase (habilitar Google y email) · Neon · Railway · Vercel · Resend · GitHub (repo privado) · Anthropic (asistente, HU-08).
+Firebase (habilitar Google y email) · Neon · Railway · VPS · Resend · GitHub (repo privado) · Anthropic (asistente, HU-08).
 Credenciales en un gestor de contraseñas y en variables de entorno; nunca en el repo.
 
 ## Asistente con IA (HU-08): clave de Anthropic

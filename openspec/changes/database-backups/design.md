@@ -5,7 +5,7 @@
 - Dos roles (`docs/runbooks/rls.md`):
   - `neondb_owner`: propietario de las tablas, miembro de `neon_superuser`, que tiene `BYPASSRLS`;
   - `app_api`: lo usa la API y tiene RLS (`NOBYPASSRLS`).
-- La API corre en Render y la web en Vercel.
+- La API corre en Render y la web en un VPS propio.
 - El CI de GitHub Actions ya usa un servicio `postgres:18` para los e2e.
 
 **Qué falta:**

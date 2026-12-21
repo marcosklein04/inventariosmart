@@ -195,7 +195,7 @@ html{scroll-behavior:smooth}
 
       <rect x="130" y="24" width="220" height="64" rx="10" fill="none" stroke="currentColor" stroke-width="1.4"/>
       <text x="240" y="50" text-anchor="middle" fill="currentColor" font-weight="700">Web · React + Vite</text>
-      <text x="240" y="70" text-anchor="middle" fill="currentColor" opacity=".7" font-size="11">Vercel · Dueño, Empleado, Contador</text>
+      <text x="240" y="70" text-anchor="middle" fill="currentColor" opacity=".7" font-size="11">VPS · Dueño, Empleado, Contador</text>
       <rect x="430" y="24" width="220" height="64" rx="10" fill="none" stroke="currentColor" stroke-width="1.4"/>
       <text x="540" y="50" text-anchor="middle" fill="currentColor" font-weight="700">Mobile · Flutter (Android)</text>
       <text x="540" y="70" text-anchor="middle" fill="currentColor" opacity=".7" font-size="11">APK · Dueño, Empleado</text>
@@ -323,7 +323,7 @@ CREATE POLICY producto_sistema ON producto
 <span class="cmt">-- la misma política se repite en movimiento, proveedor, gasto, alerta, orden_compra (docs/runbooks/rls.md)</span></code></pre>
   <h3>Otras medidas de RNF-03</h3>
   <ul>
-    <li><b>Cifrado:</b> TLS en tránsito (Vercel, Render y Neon lo dan por defecto); cifrado en reposo del proveedor de base de datos. No se guardan contraseñas: las gestiona Firebase.</li>
+    <li><b>Cifrado:</b> TLS en tránsito (Render y Neon lo dan por defecto; en el VPS, con certificado propio); cifrado en reposo del proveedor de base de datos. No se guardan contraseñas: las gestiona Firebase.</li>
     <li><b>Superficie:</b> <span class="id">helmet</span>, CORS restringido a los orígenes de la web y la app, rate limit por IP y por comercio, tamaño máximo de archivo en la importación (5.000 filas, según wireframe).</li>
     <li><b>Auditoría mínima:</b> cada movimiento guarda <span class="id">usuario_id</span> y fecha. Los movimientos no se borran (RN-07); una corrección es un ajuste que referencia al original.</li>
     <li><b>Prueba obligatoria de aislamiento:</b> un test e2e crea dos comercios y verifica que ningún endpoint del catálogo devuelva datos cruzados. Es la evidencia de RNF-10 para la cátedra.</li>
@@ -456,7 +456,7 @@ CREATE POLICY producto_sistema ON producto
     <tbody>
       <tr><td class="k">API NestJS</td><td>Render (contenedor Docker, Linux)</td><td>Free</td><td class="num">0 · se suspende tras 15 min sin uso</td></tr>
       <tr><td class="k">PostgreSQL</td><td>Neon (Postgres gestionado, con ramas para dev/prod)</td><td>Free</td><td class="num">0</td></tr>
-      <tr><td class="k">Web React</td><td>Vercel (estático + CDN)</td><td>Hobby</td><td class="num">0</td></tr>
+      <tr><td class="k">Web React</td><td>VPS propio (estático)</td><td>—</td><td class="num">—</td></tr>
       <tr><td class="k">Autenticación</td><td>Firebase Authentication</td><td>Spark</td><td class="num">0</td></tr>
       <tr><td class="k">Correo</td><td>Resend</td><td>Free (3.000 envíos)</td><td class="num">0</td></tr>
       <tr><td class="k">Indicadores oficiales</td><td>datos.gob.ar (INDEC) y BCRA</td><td>APIs públicas</td><td class="num">0</td></tr>
@@ -470,8 +470,8 @@ CREATE POLICY producto_sistema ON producto
   <h3>Entornos</h3>
   <ul>
     <li><b>Local:</b> sin PostgreSQL local: la API usa la rama <span class="id">dev</span> de Neon (decisión D2 del sprint 0); <span class="id">.env.example</span> documentado.</li>
-    <li><b>Producción:</b> rama <span class="id">main</span> → Render y Vercel. Rama Neon <span class="id">production</span>.</li>
-    <li><b>Preview:</b> cada PR levanta un preview de Vercel contra una rama Neon <span class="id">dev</span>. Suficiente para una persona; no hace falta un staging permanente.</li>
+    <li><b>Producción:</b> rama <span class="id">main</span> → Render; la web se publica en el VPS. Rama Neon <span class="id">production</span>.</li>
+    <li><b>Preview:</b> no hay; se prueba en local contra la rama Neon <span class="id">dev</span>.</li>
   </ul>
   <h3>Respaldo y recuperación (RNF-09)</h3>
   <p>Change <span class="id">database-backups</span>, ADR 0027. La restauración a un punto en el tiempo de Neon no alcanza: en el plan gratuito su ventana no llega a los 30 días y no deja un archivo propio.</p>
@@ -510,7 +510,7 @@ CREATE POLICY producto_sistema ON producto
 │  └─ runbooks/     <span class="cmt"># deploy y RLS</span>
 ├─ herramientas/    <span class="cmt"># taller de animaciones y generadores de diagramas</span>
 ├─ openspec/        <span class="cmt"># specs vigentes, changes y mapa de capacidades</span>
-└─ .github/workflows/  <span class="cmt"># ci.yml (el despliegue lo hacen Render y Vercel al recibir main)</span></code></pre>
+└─ .github/workflows/  <span class="cmt"># ci.yml (la API la despliega Render al recibir main)</span></code></pre>
   <div class="tbl"><table>
     <thead><tr><th>Práctica</th><th>Regla</th><th>Requisito</th></tr></thead>
     <tbody>
@@ -530,7 +530,7 @@ CREATE POLICY producto_sistema ON producto
   <p>Este documento y el DER base se escribieron antes de construir (09/09 y 10/09/2026). Después, cada historia tuvo su diseño propio antes de programarla: una change de OpenSpec con propuesta, especificación con escenarios, diseño (tablas, endpoints, roles y planes) y tareas, más un ADR por cada decisión no trivial. Los diagramas UML de la cátedra (casos de uso, clases y componentes) y el DER final se consolidaron el 09/10/2026, después de construir, a partir del sistema real, porque el alcance creció con cinco historias nuevas y así coinciden con lo entregado. Las etapas 3 y 4 del Gantt se superpusieron (Gantt v3, nota 2).</p>
   <p>El Gantt v2 concentraba el desarrollo entre el 12/10 y el 04/12 y dejaba las Fases 2 y 3 fuera de plazo. Se adelantó el esqueleto técnico a septiembre y cada historia se construyó como una change de OpenSpec (propuesta, spec con escenarios CP, diseño y tareas), con CI en verde y despliegue antes de pasar a la siguiente. Resultado: las 19 historias de las tres fases quedaron construidas entre el 09/09 y el 06/10/2026. El detalle de las 32 changes, con fecha, está en <span class="id">openspec/CAPACIDADES.md</span> y en el Gantt v3.</p>
   <div class="sprints">
-    <div class="sp"><div class="when"><b>Sprint 0</b>09/09 → 10/09</div><div class="what"><b>Esqueleto andante.</b> Monorepo, CI, NestJS con <span class="id">/health</span> y Swagger en Render, web en Vercel, login con Google de punta a punta y RLS (HU-11).</div></div>
+    <div class="sp"><div class="when"><b>Sprint 0</b>09/09 → 10/09</div><div class="what"><b>Esqueleto andante.</b> Monorepo, CI, NestJS con <span class="id">/health</span> y Swagger en Render, web en el VPS, login con Google de punta a punta y RLS (HU-11).</div></div>
     <div class="sp"><div class="when"><b>Fase 1</b>10/09 → 23/09</div><div class="what">HU-01 catálogo, HU-10 movimientos, HU-02 proveedores y listas, HU-13 gastos, HU-03 rentabilidad, HU-04 panel, HU-05 importación y la app Android del MVP. <span class="pill f1">47 SP</span></div></div>
     <div class="sp"><div class="when"><b>Fase 2</b>23/09 → 01/10</div><div class="what">HU-06 alertas, HU-07 órdenes, HU-09 reportes, HU-12 comparador y las cinco historias nuevas: HU-15 inflación, HU-16 WhatsApp, HU-17 remarcación, HU-18 falta de stock y HU-19 stock parado. <span class="pill f2">45 SP</span></div></div>
     <div class="sp"><div class="when"><b>Fase 3</b>28/09 → 02/10</div><div class="what">HU-08 asistente con IA y HU-14 planes. <span class="pill ok">18 SP</span></div></div>
@@ -559,7 +559,7 @@ CREATE POLICY producto_sistema ON producto
     <div><span class="n">D1</span><div><b>Fecha de entrega y Fases 2 y 3.</b><span>Se mantuvo el 18/12/2026 y las Fases 2 y 3 se construyeron dentro del plazo.</span></div></div>
     <div><span class="n">D2</span><div><b>Monorepo o tres repositorios.</b><span>Monorepo (ADR 0005). En el PL03 se informa la misma URL con la carpeta de cada componente.</span></div></div>
     <div><span class="n">D3</span><div><b>Firebase Auth o Supabase.</b><span>Firebase Authentication (ADR 0003).</span></div></div>
-    <div><span class="n">D4</span><div><b>Proveedor de nube.</b><span>Render para la API, Neon para la base y Vercel para la web, en sus planes gratuitos.</span></div></div>
+    <div><span class="n">D4</span><div><b>Proveedor de nube.</b><span>Render para la API, Neon para la base, en sus planes gratuitos, y un VPS propio para la web.</span></div></div>
     <div><span class="n">D5</span><div><b>Alcance mobile.</b><span>MVP con login, inicio, inventario y movimientos; después se sumaron alertas, falta de stock, stock parado, asistente y órdenes (ADR 0024). Importación, proveedores, gastos, remarcación, inflación, reportes, usuarios y planes quedan en la web.</span></div></div>
   </div>
 </section>
