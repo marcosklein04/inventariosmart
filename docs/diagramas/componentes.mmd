@@ -9,11 +9,11 @@ flowchart LR
     shared["«biblioteca» packages/shared<br>esquemas zod · reglas RN · planes"]
     cliente_ts["«biblioteca» packages/api-client<br>tipos generados de OpenAPI"]
 
-    subgraph api["API REST /api/v1 · NestJS 11 · Render"]
+    subgraph api["API REST /api/v1 · Django 5.2 · VPS"]
         direction LR
-        guard["Autenticación<br>FirebaseAuthGuard"]
-        tenant["Contexto de tenant<br>Prisma + RLS"]
-        permisos["Roles y planes<br>guards e interceptor de costos"]
+        guard["Autenticación<br>token de Firebase"]
+        tenant["Comercio del pedido<br>managers + RLS"]
+        permisos["Roles y planes<br>permisos y ocultado de costos"]
         subgraph identidad["Identidad y cuenta"]
             m_me["me · comercio"]
             m_users["users"]
@@ -42,10 +42,10 @@ flowchart LR
         m_assistant["assistant<br>herramientas acotadas"]
     end
 
-    db[("«base de datos» PostgreSQL 18<br>Neon · Row Level Security")]
+    db[("«base de datos» PostgreSQL 18<br>VPS · Row Level Security")]
 
     firebase["Firebase Authentication"]
-    resend["Resend · correo"]
+    resend["Correo por SMTP"]
     anthropic["Anthropic · modelo de lenguaje"]
     oficiales["INDEC y BCRA<br>APIs públicas"]
     whatsapp["WhatsApp<br>enlace wa.me"]
@@ -75,5 +75,4 @@ flowchart LR
     app -. "abre el enlace" .-> whatsapp
     web -. "abre el enlace" .-> whatsapp
     web --- shared
-    api --- shared
     web --- cliente_ts

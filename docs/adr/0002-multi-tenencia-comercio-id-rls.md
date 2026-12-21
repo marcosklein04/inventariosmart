@@ -1,6 +1,6 @@
 # ADR 0002 · Multi-tenencia por `comercio_id` con Row Level Security
 
-**Estado:** aceptada · 09/09/2026
+**Estado:** aceptada · 09/09/2026. Sigue vigente; desde el [ADR 0029](0029-backend-en-django.md) el filtro lo ponen los managers de Django.
 
 ## Contexto
 

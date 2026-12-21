@@ -5,8 +5,7 @@ coverage
 pnpm-lock.yaml
 apps/mobile
 packages/api-client/src/generated
-apps/api/src/generated
-apps/api/prisma/migrations
+apps/backend
 docs/openapi.json
 docs/arquitectura.html
 # Documentos para la cátedra y diagramas generados (se exportan a Google Drive tal cual).

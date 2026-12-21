@@ -415,6 +415,9 @@ def _parado(datos, _):
     return _de_periodo(stock_parado.calcular(datos["dias"]), datos["dias"])
 
 
+RENOMBRADOS = {"enCurso": "sigueSinStock"}
+
+
 def _de_periodo(calculo, dias, **extra):
     """Los mismos números que la pantalla, con las primeras filas."""
     items = calculo["items"]
@@ -425,7 +428,11 @@ def _de_periodo(calculo, dias, **extra):
         **extra,
         "totales": calculo["totales"],
         "productos": [
-            {**_producto(i["producto"]), **{c: v for c, v in i.items() if c != "producto"}}
+            {
+                **_producto(i["producto"]),
+                # Para el modelo, un nombre que se entienda sin contexto.
+                **{RENOMBRADOS.get(c, c): v for c, v in i.items() if c != "producto"},
+            }
             for i in items[:MAX_FILAS]
         ],
         "hayMas": len(items) > MAX_FILAS,

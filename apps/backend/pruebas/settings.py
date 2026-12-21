@@ -1,16 +1,15 @@
-"""Sólo para las pruebas: tokens, correo y hora simulados. Nunca se usa en el servidor."""
+"""Sólo para las pruebas: tokens y servicios externos simulados. Nunca se usa en el servidor."""
 
 import os
-from pathlib import Path
 
-from config.settings import *  # noqa: F403
+os.environ.setdefault("SECRET_KEY", "solo-para-pruebas")
 
-VERIFICADOR_TOKEN = "pruebas.dobles.verificar"
+from config.settings import *  # noqa: E402, F403
+
+TEST_RUNNER = "pruebas.base.Corredor"
+VERIFICADOR_TOKEN = "pruebas.base.verificar"
 ROOT_URLCONF = "pruebas.urls"
-MIDDLEWARE.append("pruebas.dobles.configurar")  # noqa: F405
-DATABASES["default"]["CONN_MAX_AGE"] = 0  # noqa: F405
-EMAIL_BACKEND = "pruebas.dobles.Correo"
 CORREO_CONFIGURADO = True
-# Por esta carpeta la prueba fija la hora o rechaza correos, y lee los que salieron.
-CARPETA_PRUEBAS = Path(os.environ["CARPETA_PRUEBAS"])
+ASISTENTE_LIMITE_DIARIO = 50
+LOGGING["root"]["level"] = "ERROR"  # noqa: F405
 LOGGING["loggers"] = {"django.request": {"level": "CRITICAL"}}  # noqa: F405

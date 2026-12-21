@@ -1,0 +1,19 @@
+# /etc/systemd/system/inventariosmart-tiendanube.service. Stock cada 15 segundos, pedidos cada 10
+# minutos. Sin las claves de Tienda Nube no hace nada.
+[Unit]
+Description=Sincronización de InventarioSmart con Tienda Nube
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=inventario
+WorkingDirectory=/opt/inventariosmart/apps/backend
+ExecStart=/opt/inventariosmart/.venv/bin/python manage.py tiendanube
+Restart=always
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

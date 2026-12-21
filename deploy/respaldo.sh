@@ -6,7 +6,7 @@ set -euo pipefail
 umask 077
 carpeta=/var/backups/inventariosmart
 archivo="$carpeta/inventario-$(date +%F).dump"
-pg_dump --format=custom --no-owner --no-privileges --file "$archivo.tmp" inventariosmart
+pg_dump --format=custom --file "$archivo.tmp" inventariosmart
 mv "$archivo.tmp" "$archivo"
 find "$carpeta" -name '*.dump' -mtime +14 -delete
 echo "respaldo listo: $archivo"

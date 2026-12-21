@@ -1,4 +1,4 @@
-%% Generado con herramientas/diagramas/der.py desde apps/api/prisma/schema.prisma (no editar a mano).
+%% Generado con herramientas/diagramas/der.py desde los modelos de Django (no editar a mano).
 %% Todas las tablas con comercio_id FK referencian a comercio; sólo se dibuja comercio-usuario.
 erDiagram
     proveedor |o--o{ producto : "proveedor_principal"
@@ -28,6 +28,8 @@ erDiagram
     usuario ||--o{ conversacion : "usuario"
     conversacion ||--o{ mensaje_asistente : "conversacion"
     usuario ||--o{ cambio_plan : "usuario"
+    usuario ||--o{ tienda_nube : "usuario"
+    producto ||--o| tienda_nube_variante : "producto"
     comercio {
         uuid id PK
         varchar nombre
@@ -73,10 +75,10 @@ erDiagram
         uuid id PK
         uuid comercio_id FK
         varchar concepto
-        tipogasto tipo
+        tipo_gasto tipo
         decimal importe
         date periodo
-        periodicidadgasto periodicidad
+        periodicidad_gasto periodicidad
         date fin  "opcional"
         varchar notas  "opcional"
         uuid usuario_id FK
@@ -91,7 +93,7 @@ erDiagram
         varchar contacto  "opcional"
         varchar email  "opcional"
         varchar telefono  "opcional"
-        canalenvio canal_preferido  "opcional"
+        canal_envio canal_preferido  "opcional"
         varchar cuit  "opcional"
         int lead_time_dias
         smallint confiabilidad
@@ -107,7 +109,7 @@ erDiagram
         uuid proveedor_id FK
         decimal costo_neto
         timestamptz vigente_desde
-        origenprecio origen
+        origen_precio origen
         uuid lote_id  "opcional"
         uuid usuario_id FK
         timestamptz creado_en
@@ -117,12 +119,15 @@ erDiagram
         uuid comercio_id FK
         uuid producto_id FK
         uuid usuario_id FK
-        tipomovimiento tipo
+        tipo_movimiento tipo
         int cantidad
         int efecto_stock
         int stock_resultante
         decimal precio_unitario  "opcional"
-        motivomovimiento motivo  "opcional"
+        decimal costo_unitario  "opcional"
+        decimal alicuota_iva  "opcional"
+        canal_venta canal
+        motivo_movimiento motivo  "opcional"
         varchar observacion  "opcional"
         timestamptz fecha
         uuid corrige_a_id FK,UK "opcional"
@@ -134,8 +139,8 @@ erDiagram
         uuid id PK
         uuid comercio_id FK
         uuid producto_id FK
-        estadoalerta estado
-        severidadalerta severidad
+        estado_alerta estado
+        severidad_alerta severidad
         int stock
         decimal velocidad_diaria
         int dias_cobertura  "opcional"
@@ -157,19 +162,20 @@ erDiagram
         uuid comercio_id FK
         int numero
         uuid proveedor_id FK
-        estadoordencompra estado
+        estado_orden_compra estado
         varchar asunto
         text texto
         bool texto_editado
         varchar notas  "opcional"
         decimal total_neto
-        motivonoenvio motivo_no_envio  "opcional"
-        canalenvio canal  "opcional"
+        motivo_no_envio motivo_no_envio  "opcional"
+        canal_envio canal  "opcional"
         uuid creada_por_id FK
         uuid confirmada_por_id FK "opcional"
         timestamptz confirmada_en  "opcional"
         timestamptz enviada_en  "opcional"
         varchar enviada_a  "opcional"
+        timestamptz recibida_en  "opcional"
         timestamptz cancelada_en  "opcional"
         timestamptz creado_en
         timestamptz actualizado_en
@@ -181,6 +187,7 @@ erDiagram
         uuid producto_id FK
         uuid alerta_id FK "opcional"
         int cantidad
+        int cantidad_recibida
         decimal costo_unitario_neto  "opcional"
     }
     reporte_semanal {
@@ -192,13 +199,13 @@ erDiagram
         jsonb contenido
         text_array destinatarios
         timestamptz enviado_en  "opcional"
-        motivonoenvioreporte motivo_no_envio  "opcional"
+        motivo_no_envio_reporte motivo_no_envio  "opcional"
         timestamptz generado_en
         timestamptz actualizado_en
     }
     indicador_economico {
         uuid id PK
-        serieindicador serie
+        serie_indicador serie
         date fecha
         decimal valor
         varchar fuente
@@ -217,7 +224,7 @@ erDiagram
         decimal precio_venta
         decimal alicuota_iva
         timestamptz vigente_desde
-        origenprecioventa origen
+        origen_precio_venta origen
         uuid usuario_id FK "opcional"
         timestamptz creado_en
     }
@@ -225,7 +232,7 @@ erDiagram
         uuid id PK
         uuid comercio_id FK
         uuid usuario_id FK
-        criterioremarcacion criterio
+        criterio_remarcacion criterio
         jsonb parametros
         int cantidad
         timestamptz creado_en
@@ -255,7 +262,7 @@ erDiagram
         uuid id PK
         uuid comercio_id FK
         uuid conversacion_id FK
-        rolmensaje rol
+        rol_mensaje rol
         text contenido
         jsonb fuentes
         jsonb acciones
@@ -270,5 +277,41 @@ erDiagram
         uuid usuario_id FK
         plan plan_anterior
         plan plan_nuevo
+        timestamptz creado_en
+    }
+    tienda_nube {
+        uuid id PK
+        uuid comercio_id FK,UK
+        uuid usuario_id FK
+        varchar store_id UK
+        varchar nombre
+        text token_cifrado
+        bool envia_stock
+        bool varios_depositos
+        bool sin_acceso
+        text_array solo_en_tienda
+        text_array repetidos
+        timestamptz conectada_en
+        timestamptz sincronizada_hasta  "opcional"
+    }
+    tienda_nube_variante {
+        uuid id PK
+        uuid comercio_id FK
+        uuid producto_id FK,UK
+        varchar tienda_producto_id
+        varchar variante_id
+        int stock_en_tienda  "opcional"
+    }
+    tienda_nube_pedido {
+        uuid id PK
+        uuid comercio_id FK
+        varchar order_id
+        varchar numero
+        estado_pedido_tienda estado
+        varchar motivo  "opcional"
+        jsonb lineas
+        uuid_array movimiento_ids
+        int registros
+        timestamptz actualizado_en_tienda
         timestamptz creado_en
     }

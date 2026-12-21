@@ -5,14 +5,9 @@ packages:
 # pnpm 12: los scripts de instalación se habilitan de forma explícita por paquete.
 allowBuilds:
   esbuild: true
-  prisma: true
-  '@prisma/engines': true
-  '@prisma/client': true
   protobufjs: true
   '@firebase/util': true
   '@parcel/watcher': true
-  '@scarf/scarf': false
-  unrs-resolver: true
 
 # Excepciones a la política de antigüedad mínima de versiones (pnpm las agregó al instalar).
 minimumReleaseAgeExclude:

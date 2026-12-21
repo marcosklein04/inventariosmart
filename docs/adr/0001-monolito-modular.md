@@ -1,6 +1,6 @@
 # ADR 0001 · Monolito modular NestJS con una única API REST
 
-**Estado:** aceptada · 09/09/2026
+**Estado:** aceptada · 09/09/2026. Sigue vigente; la tecnología cambió con el [ADR 0029](0029-backend-en-django.md).
 
 ## Contexto
 

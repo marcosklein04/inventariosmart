@@ -474,13 +474,28 @@ def crear_base(apps, schema_editor):
     conexion = schema_editor.connection
     with conexion.cursor() as c:
         tablas = conexion.introspection.table_names(c)
+        sql = (Path(__file__).parent.parent / "sql" / "inicial.sql").read_text("utf-8")
+        # app_api escribe en todas; inicial.sql le saca lo que no corresponde en cada una.
+        c.execute(
+            "GRANT USAGE ON SCHEMA public TO app_api;"
+            "ALTER DEFAULT PRIVILEGES IN SCHEMA public"
+            " GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_api"
+        )
         if "comercio" not in tablas:
-            c.execute((Path(__file__).parent.parent / "sql" / "inicial.sql").read_text("utf-8"))
+            c.execute(sql)
         elif "tienda_nube" not in tablas:
             raise RuntimeError(
                 "La base es de una versión anterior y está incompleta: aplicá primero las "
                 "migraciones que faltan de la API anterior."
             )
+        else:
+            # Base traída de la versión anterior: los permisos no viajan en el volcado.
+            c.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_api")
+            c.execute(
+                "".join(x for x in sql.splitlines(True) if x.startswith(("GRANT ", "REVOKE ")))
+            )
+            if "_prisma_migrations" in tablas:
+                c.execute("REVOKE ALL ON TABLE _prisma_migrations FROM app_api")
         # La API sólo la lee: `runserver` avisa si falta aplicar una migración.
         c.execute("REVOKE ALL ON TABLE django_migrations FROM app_api")
         c.execute("GRANT SELECT ON TABLE django_migrations TO app_api")

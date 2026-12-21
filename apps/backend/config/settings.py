@@ -13,7 +13,14 @@ env.read_env(BASE_DIR / ".env")
 
 DEBUG = env.bool("DEBUG", False)
 SECRET_KEY = env("SECRET_KEY")
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+
+
+def lista(nombre, predeterminada):
+    valores = env.str(nombre, predeterminada).split(",")
+    return [v.strip() for v in valores if v.strip()]
+
+
+ALLOWED_HOSTS = lista("ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 INSTALLED_APPS = ["django.contrib.postgres", "rest_framework", "inventario"]
 MIDDLEWARE = [
@@ -66,12 +73,12 @@ LOGGING = {
     "root": {"handlers": ["consola"], "level": env.str("LOG_LEVEL", "info").upper()},
 }
 
-CORS_ORIGINS = env.list("CORS_ORIGINS", default=["http://localhost:5173"])
+CORS_ORIGINS = lista("CORS_ORIGINS", "http://localhost:5173")
 WEB_URL = env.str("WEB_URL", "http://localhost:5173")
 
 # Correo: sin EMAIL_URL, los envíos sólo se escriben en la consola.
 CORREO_CONFIGURADO = bool(env.str("EMAIL_URL", ""))
-vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
+vars().update(env.email_url_config(env.str("EMAIL_URL", "") or "consolemail://"))
 DEFAULT_FROM_EMAIL = env.str("MAIL_FROM", "InventarioSmart <no-responder@localhost>")
 EMAIL_TIMEOUT = 10
 
@@ -83,6 +90,8 @@ BCRA_API_URL = env.str("BCRA_API_URL", "https://api.bcra.gob.ar/estadisticas/v4.
 ANTHROPIC_API_KEY = env.str("ANTHROPIC_API_KEY", "").strip()
 ANTHROPIC_MODEL = env.str("ANTHROPIC_MODEL", "claude-sonnet-5")
 ASISTENTE_LIMITE_DIARIO = env.int("ASISTENTE_LIMITE_DIARIO", 50)
+if ASISTENTE_LIMITE_DIARIO < 1:
+    raise ImproperlyConfigured("ASISTENTE_LIMITE_DIARIO debe ser 1 o más")
 
 # Tienda Nube (HU-20). Sin las tres claves, la integración figura como no disponible.
 TIENDANUBE_APP_ID = env.str("TIENDANUBE_APP_ID", "").strip()

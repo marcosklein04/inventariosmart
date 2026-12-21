@@ -8,7 +8,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @inventariosmart/api --filter @inventariosmart/web dev",
+    "dev": "pnpm --filter @inventariosmart/web dev",
     "build": "pnpm -r build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "openapi": "pnpm --filter @inventariosmart/api openapi:export && pnpm --filter @inventariosmart/api-client build"
+    "openapi": "pnpm --filter @inventariosmart/api-client build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

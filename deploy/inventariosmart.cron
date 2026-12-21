@@ -1,2 +1,8 @@
 # /etc/cron.d/inventariosmart
 30 4 * * * inventario bash /opt/inventariosmart/deploy/respaldo.sh 2>&1 | logger -t inventariosmart-respaldo
+
+# Se intentan cada hora y corren a la que corresponde en Buenos Aires, esté como esté el reloj del
+# servidor. El 1 es lunes.
+0 * * * * inventario bash /opt/inventariosmart/deploy/tarea.sh alertas 07 2>&1 | logger -t inventariosmart-tareas
+0 * * * * inventario bash /opt/inventariosmart/deploy/tarea.sh reportes 08 1 2>&1 | logger -t inventariosmart-tareas
+0 * * * * inventario bash /opt/inventariosmart/deploy/tarea.sh indicadores 09 2>&1 | logger -t inventariosmart-tareas

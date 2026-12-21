@@ -1,6 +1,6 @@
 # ADR 0004 · OpenAPI generado desde el código como contrato entre API, web y mobile
 
-**Estado:** aceptada · 09/09/2026
+**Estado:** aceptada · 09/09/2026. Desde el [ADR 0029](0029-backend-en-django.md) el documento se mantiene a mano y una prueba compara sus rutas con la API.
 
 ## Contexto
 

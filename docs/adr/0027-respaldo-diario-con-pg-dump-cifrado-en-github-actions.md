@@ -1,6 +1,6 @@
 # ADR 0027 · Respaldo diario con pg_dump cifrado en GitHub Actions
 
-**Estado:** aceptada · 05/11/2026. RNF-09. Change `database-backups`.
+**Estado:** reemplazada por el [ADR 0029](0029-backend-en-django.md) el 21/12/2026: el respaldo lo hace `deploy/respaldo.sh` en el VPS. Aceptada · 05/11/2026. RNF-09. Change `database-backups`.
 
 ## Contexto
 

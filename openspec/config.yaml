@@ -12,19 +12,19 @@ context: |
   (Analista de Sistemas, Escuela Da Vinci). Desarrollador único: Franco Gaggero.
   Idioma de specs, proposals, tasks y UI: español rioplatense. Código en inglés.
 
-  Arquitectura: monolito modular NestJS + Prisma + PostgreSQL 18, una API REST
+  Arquitectura: monolito modular Django + DRF + PostgreSQL 18, una API REST
   versionada en /api/v1 que consumen la web (React + Vite + TanStack Query +
   Tailwind v4) y la app Android (Flutter + Riverpod + dio). Contrato OpenAPI
-  generado con @nestjs/swagger; cliente TS generado y modelos Dart escritos a mano (ADR 0009).
+  mantenido a mano (ADR 0029); cliente TS generado y modelos Dart escritos a mano (ADR 0009).
   Autenticación: Firebase Authentication (Google + email); la API verifica el
-  ID token con firebase-admin. Roles y comercio viven en PostgreSQL.
-  Monorepo pnpm: apps/api, apps/web, apps/mobile, packages/shared (zod),
+  ID token con google-auth. Roles y comercio viven en PostgreSQL.
+  Monorepo: apps/backend (Python), apps/web, apps/mobile, packages/shared (zod),
   packages/api-client, docs/adr, docs/openapi.json.
-  Nube: Render plan Free (API en Docker), Neon (Postgres 18), VPS propio (web), Resend (correo).
+  Servidor: VPS propio con nginx, gunicorn y PostgreSQL 18, sin Docker; correo por SMTP.
 
   Multi-tenencia: el tenant es el Comercio. Toda tabla de negocio lleva
-  comercio_id; la API fija el tenant en el contexto del request y una
-  extensión de Prisma inyecta el filtro; PostgreSQL aplica Row Level Security
+  comercio_id; la API fija el tenant en el contexto del request y los
+  managers de Django ponen el filtro; PostgreSQL aplica Row Level Security
   con SET LOCAL app.comercio_id. Ninguna consulta puede cruzar comercios (RNF-10).
 
   Roles: DUENIO (acceso total, único que confirma órdenes de compra),
@@ -89,11 +89,11 @@ rules:
     - Cada criterio de aceptación de la HU debe aparecer como al menos un escenario, con su código CP-xx.y en el nombre del escenario.
     - Citar la regla de negocio (RN-xx) que el requisito implementa.
     - Incluir siempre un escenario de aislamiento por comercio y uno por rol cuando el endpoint expone datos de negocio.
-    - No mencionar NestJS, Prisma ni nombres de clases en los specs; sólo comportamiento observable.
+    - No mencionar Django ni nombres de clases en los specs; sólo comportamiento observable.
   design:
     - Indicar qué tablas nuevas o modificadas llevan comercio_id y política RLS.
     - Listar los endpoints con método, ruta, roles permitidos y plan mínimo.
-    - Enumerar los módulos NestJS afectados y si se toca packages/shared o el contrato OpenAPI.
+    - Enumerar los módulos de Django afectados y si se toca packages/shared o el contrato OpenAPI.
     - Registrar toda decisión no trivial como ADR en docs/adr.
   tasks:
     - Cada tarea termina con "Listo cuando:" y un criterio verificable (test que pasa, comando, resultado observable).

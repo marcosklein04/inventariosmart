@@ -3,27 +3,46 @@
 Plataforma SaaS de gestión de inventario e inteligencia financiera para PyMEs.
 Trabajo final de carrera — Analista de Sistemas, Escuela Da Vinci. Franco Gaggero.
 
-| Componente | Tecnología                                            | Carpeta               |
-| ---------- | ----------------------------------------------------- | --------------------- |
-| API        | NestJS 11 · Prisma 7 · PostgreSQL 18 · Firebase Admin | `apps/api`            |
-| Web        | React 19 · Vite · Tailwind v4 · TanStack Query        | `apps/web`            |
-| Mobile     | Flutter 3.47 (Android) · Riverpod · dio · go_router   | `apps/mobile`         |
-| Compartido | Esquemas zod, roles, planes, errores                  | `packages/shared`     |
-| Cliente    | Tipos y cliente generados desde `docs/openapi.json`   | `packages/api-client` |
+| Componente | Tecnología                                                  | Carpeta               |
+| ---------- | ----------------------------------------------------------- | --------------------- |
+| API        | Python · Django 5.2 · Django REST Framework · PostgreSQL 18 | `apps/backend`        |
+| Web        | React 19 · Vite · Tailwind v4 · TanStack Query              | `apps/web`            |
+| Mobile     | Flutter 3.47 (Android) · Riverpod · dio · go_router         | `apps/mobile`         |
+| Compartido | Esquemas zod, roles y planes para los formularios de la web | `packages/shared`     |
+| Cliente    | Tipos y cliente generados desde `docs/openapi.json`         | `packages/api-client` |
 
-## Arranque local en cinco comandos
+## Arranque local
 
-Requisitos: Node 22, pnpm 12 (`npm i -g pnpm`), acceso a la rama `dev` de Neon (no hace falta PostgreSQL local), Flutter 3.47 (sólo para mobile).
+Requisitos: Python 3.11 o más nuevo, PostgreSQL 18, Node 22 con pnpm 12 (`npm i -g pnpm`) y Flutter 3.47 (sólo para mobile).
+
+La base se crea una vez, con `psql` como `postgres`:
+
+```sql
+CREATE ROLE inventario LOGIN PASSWORD 'inventario' BYPASSRLS CREATEDB;
+CREATE ROLE app_api LOGIN PASSWORD 'app_api';
+CREATE DATABASE inventariosmart OWNER inventario;
+```
+
+API, en `apps/backend` (en Windows, `.venv\Scripts\activate`):
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env                 # completar valores
+python manage.py migrate
+python manage.py runserver 3000
+```
+
+Web, en la raíz y en otra terminal:
 
 ```bash
 pnpm install
-cp apps/api/.env.example apps/api/.env && cp apps/web/.env.example apps/web/.env   # completar valores
-pnpm --filter @inventariosmart/shared build && pnpm openapi
-pnpm --filter @inventariosmart/api prisma:deploy
+cp apps/web/.env.example apps/web/.env   # completar valores
+pnpm --filter @inventariosmart/shared build
 pnpm dev
 ```
 
-- API: http://localhost:3000/api/v1 · Swagger: http://localhost:3000/docs
+- API: http://localhost:3000/api/v1 · Contrato: `docs/openapi.json`
   Rutas de HU-11: `GET /me`, `POST /me/onboarding`, `GET/PATCH /comercio`, `GET/POST /users`, `PATCH /users/:id`.
   Rutas de HU-01: `GET/POST /products`, `GET/PATCH/DELETE /products/:id` (búsqueda `q`, filtro `estado`, `activo`).
   Rutas de HU-10: `GET/POST /movements`, `GET /movements/:id`, `POST /movements/:id/anular` (filtros `productoId`, `tipo`, `desde`, `hasta`).
@@ -37,7 +56,7 @@ pnpm dev
   `PATCH /alerts/:id` (`{ accion: ATENDER | POSPONER }`); alertas predictivas de reposición (RN-04: velocidad de venta de
   30 días × lead time del proveedor principal + stock de seguridad, con `diasAnticipacionAlerta` por producto). Se
   recalculan a las 07:00 de Buenos Aires, al leer si el último cálculo tiene más de una hora, y a pedido; el panel suma
-  `alertas.reposicion` (null en plan FREE). Correo de resumen a los dueños con Resend (`RESEND_API_KEY`); sin la key,
+  `alertas.reposicion` (null en plan FREE). Correo de resumen a los dueños por SMTP (`EMAIL_URL`); sin definirlo,
   el envío queda en el log. Cambiar el plan de un comercio: ver `docs/runbooks/deploy.md`.
   Rutas de HU-07 (plan PRO): `GET /purchase-orders/suggest?severidad` (CRITICA | TODAS; agrupa las alertas por el
   proveedor más conveniente: menor costo vigente, luego menor lead time y mayor confiabilidad, o el principal),
@@ -69,8 +88,8 @@ pnpm dev
   los datos del comercio con trece herramientas predefinidas, nunca con SQL libre, y no modifica nada: a lo sumo deja una
   orden de compra en borrador, que el dueño confirma desde Órdenes (RN-06). Límite de 50 mensajes por día por comercio
   (429 `LIMITE_ALCANZADO`). Usa la API de Anthropic: sin `ANTHROPIC_API_KEY`, o si el proveedor no responde, contesta 503
-  `SERVICIO_NO_DISPONIBLE` y el resto funciona igual (RN-09, ADR 0018). Las pruebas con el modelo real se corren a mano
-  con `pnpm --filter @inventariosmart/api test:asistente`.
+  `SERVICIO_NO_DISPONIBLE` y el resto funciona igual (RN-09, ADR 0018). La prueba con el modelo real se corre a mano
+  con `PROBAR_ASISTENTE=1 python manage.py test pruebas.test_asistente_real` (es paga).
   Rutas de HU-12 (plan PREMIUM, sólo el dueño): `GET /supplier-comparison?soloOportunidades&q&cursor&limit` (insumos
   con dos o más proveedores, ordenados por ahorro mensual estimado, con totales) y
   `GET /products/:id/supplier-comparison` (proveedores de un insumo de mayor a menor puntaje, con el recomendado, el
@@ -128,7 +147,7 @@ pnpm dev
   onboarding, inicio con el panel del mes y análisis, inventario de mostrador con alta rápida, registro de movimientos y
   "Más" con alertas, falta de stock, stock parado, órdenes de compra con WhatsApp y asistente según rol y plan; tema
   Sistema, Claro u Oscuro. Pestañas según rol (DUENIO: Inicio · Inventario · Movimiento · Más; EMPLEADO: Inventario ·
-  Movimiento · Más; CONTADOR: Inicio · Más). Contra la API publicada: `flutter run --dart-define=API_URL=https://inventariosmart-api.onrender.com`.
+  Movimiento · Más; CONTADOR: Inicio · Más). Contra la API publicada: `flutter run --dart-define=API_URL=https://inventario.softstudio.com.ar`.
   APK de demo: `flutter build apk --release --dart-define=API_URL=https://inventario.softstudio.com.ar`
   (queda en `apps/mobile/build/app/outputs/flutter-apk/app-release.apk`, ignorado por git).
   Google en Android exige registrar la huella SHA-1 en Firebase → Configuración del proyecto → app Android
@@ -136,30 +155,30 @@ pnpm dev
   hasta entonces el botón de Google avisa que no está disponible y el acceso con email y contraseña funciona igual.
   Tests: `cd apps/mobile && flutter analyze --fatal-infos && flutter test` (sin red ni Firebase: auth falsa y servidor en memoria).
 
-`pnpm dev` levanta API y web en paralelo. La base de desarrollo es la rama `dev` de Neon (decisión D2 del sprint 0); las migraciones nuevas se crean con `pnpm --filter @inventariosmart/api prisma:migrate`.
+La carpeta `apps/backend/inventario` tiene un módulo por tema: `views.py` valida y responde, `services.py` tiene las reglas.
+Una tabla nueva necesita además su seguridad por fila: `docs/runbooks/rls.md`.
 
 ## Variables de entorno
 
-| Archivo         | Variables                                                                                                                                                                                                                                                            | Origen                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `apps/api/.env` | `DATABASE_URL`, `DIRECT_URL`, `FIREBASE_SERVICE_ACCOUNT_JSON` (base64), `CORS_ORIGINS`, `PORT`, `LOG_LEVEL`; opcionales `RESEND_API_KEY`, `MAIL_FROM`, `WEB_URL` (correo de alertas) y `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ASISTENTE_LIMITE_DIARIO` (asistente) | Neon / Firebase → Cuentas de servicio / Resend → API keys / Consola de Anthropic → API keys |
-| `apps/web/.env` | `VITE_API_URL`, `VITE_FIREBASE_*`                                                                                                                                                                                                                                    | Firebase → Configuración del proyecto → app web                                             |
-| `apps/mobile`   | `android/app/google-services.json` (ignorado por git); `--dart-define=API_URL` y `WEB_HOST`                                                                                                                                                                          | Firebase → app Android                                                                      |
+| Archivo             | Variables                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `apps/backend/.env` | Las de `apps/backend/.env.example`, cada una con su explicación                             |
+| `apps/web/.env`     | `VITE_API_URL`, `VITE_FIREBASE_*` (Firebase → Configuración del proyecto → app web)         |
+| `apps/mobile`       | `android/app/google-services.json` (ignorado por git); `--dart-define=API_URL` y `WEB_HOST` |
 
-Los valores reales viven fuera del repositorio (carpeta de secretos del desarrollador, panel de Render y servidor de la web). Ningún `.env` se commitea.
+Los valores reales viven fuera del repositorio (carpeta de secretos del desarrollador y servidor). Ningún `.env` se commitea.
 
 ## Scripts
 
-| Comando                                       | Qué hace                                                          |
-| --------------------------------------------- | ----------------------------------------------------------------- |
-| `pnpm dev`                                    | API (`nest start --watch`) y web (`vite`) en paralelo             |
-| `pnpm lint`                                   | ESLint en todo el monorepo                                        |
-| `pnpm typecheck`                              | `tsc --noEmit` en cada paquete (regenera el cliente Prisma antes) |
-| `pnpm test`                                   | Vitest (shared) y Jest (API, unitarios)                           |
-| `pnpm --filter @inventariosmart/api test:e2e` | Tests e2e de la API contra la base de `DATABASE_URL`              |
-| `pnpm build`                                  | Compila todos los paquetes                                        |
-| `pnpm openapi`                                | Exporta `docs/openapi.json` y regenera `packages/api-client`      |
-| `pnpm format`                                 | Prettier                                                          |
+| Comando                                                  | Qué hace                                                        |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| `python manage.py runserver 3000`                        | API, con recarga automática (en `apps/backend`)                 |
+| `python manage.py test`                                  | Pruebas de la API, en una base que crea y borra                 |
+| `python manage.py alertas`, `reportes`, `indicadores`    | Tareas periódicas, una vez. `tiendanube` queda corriendo        |
+| `pnpm dev`                                               | Web                                                             |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | Web y paquetes compartidos                                      |
+| `pnpm openapi`                                           | Regenera `packages/api-client` después de editar `openapi.json` |
+| `pnpm format`                                            | Prettier                                                        |
 
 ## Cómo se trabaja
 
@@ -172,11 +191,12 @@ Desarrollo guiado por especificación con [OpenSpec](https://github.com/Fission-
 
 Orden de las changes y nombres de capacidad: `openspec/CAPACIDADES.md`. Guía de arranque: `docs/ARRANQUE.md`. Arquitectura: `docs/arquitectura.html`. Decisiones: `docs/adr/`. Despliegue: `docs/runbooks/deploy.md`.
 
-Documentos de la cátedra (fuente de lo que se sube a la carpeta de Drive del proyecto): `docs/entrega/`. Diagramas en `docs/diagramas/`, con su SVG y PNG: el DER, las clases y los componentes en Mermaid, y los casos de uso dibujados por script. Se regeneran con `python herramientas/diagramas/der.py` (DER desde `schema.prisma`), `node herramientas/diagramas/renderizar.mjs` (Mermaid a SVG y PNG; requiere Google Chrome) y `python herramientas/diagramas/casos_de_uso.py` seguido de `node herramientas/diagramas/renderizar.mjs casos-de-uso.svg`. La planilla de casos de prueba sale de los specs con `python herramientas/diagramas/casos_de_prueba.py`.
+Documentos de la cátedra (fuente de lo que se sube a la carpeta de Drive del proyecto): `docs/entrega/`. Diagramas en `docs/diagramas/`, con su SVG y PNG: el DER, las clases y los componentes en Mermaid, y los casos de uso dibujados por script. Se regeneran con `python herramientas/diagramas/der.py` (DER desde los modelos de Django), `node herramientas/diagramas/renderizar.mjs` (Mermaid a SVG y PNG; requiere Google Chrome) y `python herramientas/diagramas/casos_de_uso.py` seguido de `node herramientas/diagramas/renderizar.mjs casos-de-uso.svg`. La planilla de casos de prueba sale de los specs con `python herramientas/diagramas/casos_de_prueba.py`.
 
 ## Despliegue
 
-- **API anterior:** Render (plan Free, Docker) desde `render.yaml`. Cada push a `main` redespliega y corre `prisma migrate deploy`.
-- **VPS:** nginx, la API como servicio de systemd, PostgreSQL y respaldo diario, sin Docker (`deploy/`), en `https://inventario.softstudio.com.ar`. Pasos en `docs/runbooks/deploy.md`.
-- **Base anterior:** Neon (rama `production` para la API, rama `dev` para previews y CI).
-- **Verificación:** no hay CI; antes de publicar, correr a mano `pnpm lint`, `pnpm typecheck`, `pnpm test`, los e2e y `pnpm build`, y en `apps/mobile`, `flutter analyze` y `flutter test`.
+En un VPS, sin Docker: nginx, gunicorn como servicio de systemd, PostgreSQL y respaldo diario (`deploy/`), en
+`https://inventario.softstudio.com.ar`. Pasos en `docs/runbooks/deploy.md`.
+
+No hay CI: antes de publicar, correr a mano `python manage.py test`, `pnpm lint`, `pnpm typecheck`, `pnpm test` y
+`pnpm build`, y en `apps/mobile`, `flutter analyze` y `flutter test`.
