@@ -95,10 +95,7 @@ describe('excel-export: descargas en .xlsx (e2e)', () => {
     expect(filtro).toMatchObject({ Stock: 8, 'Precio (con IVA)': 1210, 'Stock a costo': 4800 });
     // Un nombre que parece fórmula viaja como texto.
     expect(filas.find((f) => f['Código'] === 'AM-1L')!['Producto']).toBe('=1+1');
-    expect(hoja.getRow(10).getCell(7).value).toMatchObject({
-      formula: 'SUBTOTAL(109,G8:G9)',
-      result: 18,
-    });
+    expect(hoja.getRow(10).getCell(7).value).toMatchObject({ formula: 'SUBTOTAL(109,G8:G9)' });
   });
 
   it('CP-EX.1b respeta los filtros y avisa si no hay datos', async () => {

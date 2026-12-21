@@ -46,8 +46,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Una remarcación o una importación de 5.000 productos entra en 2 MB.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 
+# Sólo para los correos.
+TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
+
 REST_FRAMEWORK = {
-    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_RENDERER_CLASSES": ["inventario.formato.Json"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "EXCEPTION_HANDLER": "inventario.errores.manejador",
     "UNAUTHENTICATED_USER": None,
@@ -64,6 +67,12 @@ LOGGING = {
 
 CORS_ORIGINS = env.list("CORS_ORIGINS", default=["http://localhost:5173"])
 WEB_URL = env.str("WEB_URL", "http://localhost:5173")
+
+# Correo: sin EMAIL_URL, los envíos sólo se escriben en la consola.
+CORREO_CONFIGURADO = bool(env.str("EMAIL_URL", ""))
+vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
+DEFAULT_FROM_EMAIL = env.str("MAIL_FROM", "InventarioSmart <no-responder@localhost>")
+EMAIL_TIMEOUT = 10
 
 
 def _proyecto_firebase():

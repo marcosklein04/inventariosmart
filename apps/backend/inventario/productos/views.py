@@ -1,36 +1,19 @@
-from django.db.models import F, Q
 from rest_framework.response import Response
 
 from ..api import Vista, iso, permite, sin_ceros
 from ..cursor import por_fecha, por_nombre
-from ..models import PrecioVentaHistorial, Producto
+from ..models import PrecioVentaHistorial
 from ..proveedores import costos
 from ..validadores import PaginaSerializer, pesos
 from . import serializers as s
 from . import services
-
-POR_ESTADO = {
-    "SIN_STOCK": Q(stock_actual__lte=0),
-    "BAJO": Q(stock_actual__gt=0, stock_actual__lte=F("stock_seguridad")),
-    "OK": Q(stock_actual__gt=F("stock_seguridad")),
-}
 
 
 class Productos(Vista):
     @permite("DUENIO", "EMPLEADO")
     def get(self, request):
         q = self.consulta(s.ConsultaSerializer)
-        consulta = Producto.objects.select_related("proveedor_principal").filter(
-            activo=q["activo"] == "true"
-        )
-        if q.get("q"):
-            consulta = consulta.filter(
-                Q(codigo_normalizado__startswith=services.normalizar_codigo(q["q"]))
-                | Q(nombre__icontains=q["q"])
-            )
-        if "estado" in q:
-            consulta = consulta.filter(POR_ESTADO[q["estado"]])
-        filas, siguiente = por_nombre(consulta, q.get("cursor"), q["limit"])
+        filas, siguiente = por_nombre(services.filtrar(q), q.get("cursor"), q["limit"])
         return Response(
             {"items": [services.a_producto(p) for p in filas], "siguienteCursor": siguiente}
         )

@@ -1,7 +1,46 @@
+import json
+from datetime import datetime
+
+from django.conf import settings
+from django.core.mail.backends.base import BaseEmailBackend
 from rest_framework.response import Response
 
+from inventario import correo, tiempo
 from inventario.api import Vista
 from inventario.firebase import Identidad
+
+
+def control():
+    archivo = settings.CARPETA_PRUEBAS / "control.json"
+    return json.loads(archivo.read_text("utf-8")) if archivo.exists() else {}
+
+
+def reloj():
+    fijo = control().get("reloj")
+    return datetime.fromisoformat(fijo) if fijo else tiempo.ahora()
+
+
+tiempo.reloj = reloj
+correo.configurado = lambda: control().get("configurado", True)
+
+
+class Correo(BaseEmailBackend):
+    """Anota los correos en vez de enviarlos; rechaza los que la prueba le indique."""
+
+    def send_messages(self, correos):
+        for c in correos:
+            datos = {
+                "para": c.to,
+                "asunto": c.subject,
+                "texto": c.body,
+                "html": c.alternatives[0][0],
+                "responderA": c.reply_to[0] if c.reply_to else None,
+            }
+            with open(settings.CARPETA_PRUEBAS / "correos.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps(datos) + "\n")
+            if set(c.to) & set(control().get("rechazarA", [])):
+                raise OSError("rechazado por la prueba")
+        return len(correos)
 
 
 def verificar(token):

@@ -7,6 +7,8 @@ from decimal import Decimal
 from django.utils import timezone
 from rest_framework import serializers
 
+from .calculo import redondear
+
 ENTERO_MAX = 2_147_483_647
 CENTAVO = Decimal("0.01")
 
@@ -144,6 +146,25 @@ class Fecha(serializers.Field):
         return fecha.replace(microsecond=fecha.microsecond // 1000 * 1000)
 
 
+class Mes(serializers.RegexField):
+    def __init__(self, **kwargs):
+        mensaje = "Indicá el mes en formato AAAA-MM."
+        super().__init__(
+            r"^\d{4}-(0[1-9]|1[0-2])$",
+            error_messages={"invalid": mensaje, "blank": mensaje, "null": mensaje},
+            **kwargs,
+        )
+
+
+class Dias(serializers.ChoiceField):
+    """Uno de los períodos que ofrece la pantalla."""
+
+    def __init__(self, opciones, **kwargs):
+        *primeras, ultima = opciones
+        mensaje = f"Elegí {', '.join(map(str, primeras))} o {ultima} días."
+        super().__init__(opciones, error_messages={"invalid_choice": mensaje}, **kwargs)
+
+
 class PaginaSerializer(serializers.Serializer):
     cursor = serializers.CharField(max_length=400, required=False)
     limit = serializers.IntegerField(min_value=1, max_value=100, default=25)
@@ -156,5 +177,5 @@ def observacion():
 
 
 def pesos(valor):
-    """Decimal → "1234.50", la forma de los montos en la API."""
-    return None if valor is None else f"{valor:.2f}"
+    """Con dos decimales. Un Decimal viaja como texto: "1234.50"."""
+    return None if valor is None else redondear(valor)

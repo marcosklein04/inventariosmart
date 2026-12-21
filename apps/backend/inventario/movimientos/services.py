@@ -23,6 +23,23 @@ def con_datos():
     return Movimiento.objects.select_related("producto", "usuario")
 
 
+def filtrar(q):
+    """El historial con los filtros de la pantalla (ConsultaSerializer)."""
+    columnas = {
+        "productoId": "producto_id",
+        "tipo": "tipo",
+        "desde": "fecha__gte",
+        "hasta": "fecha__lte",
+    }
+    return con_datos().filter(**{col: q[campo] for campo, col in columnas.items() if campo in q})
+
+
+def ventas(desde, hasta=None):
+    """Las ventas de un período que no fueron anuladas, por la fecha del hecho."""
+    consulta = Movimiento.objects.filter(tipo="VENTA", anulado_por=None, fecha__gte=desde)
+    return consulta.filter(fecha__lt=hasta) if hasta else consulta
+
+
 def a_movimiento(m):
     return {
         "id": m.id,

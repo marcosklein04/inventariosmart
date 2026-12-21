@@ -52,6 +52,18 @@ def por_nombre(consulta, cursor, limite):
     return pagina, codificar(pagina[-1].nombre, str(pagina[-1].id))
 
 
+def por_posicion(items, cursor, limite):
+    """Una página de una lista ordenada en memoria: el cursor es la posición."""
+    inicio = 0
+    if cursor:
+        (texto,) = decodificar(cursor, 1)
+        if not texto.isdecimal():
+            raise invalido()
+        inicio = int(texto)
+    fin = inicio + limite
+    return items[inicio:fin], codificar(str(fin)) if fin < len(items) else None
+
+
 def por_fecha(consulta, campo, cursor, limite):
     """Una página del más nuevo al más viejo. Devuelve (filas, siguiente_cursor)."""
     if cursor:

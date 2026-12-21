@@ -1,9 +1,14 @@
 from django.urls import path
 
+from .alertas import views as alertas
+from .analisis import views as analisis
 from .cuenta import views as cuenta
+from .exportar import views as exportar
+from .gastos import views as gastos
 from .importacion import views as importacion
 from .movimientos import views as movimientos
 from .productos import views as productos
+from .proveedores import views as proveedores
 
 urlpatterns = [
     path("health", cuenta.Health.as_view()),
@@ -23,6 +28,26 @@ urlpatterns = [
     path("movements/sale", movimientos.Venta.as_view()),
     path("movements/<str:id>", movimientos.MovimientoDetalle.as_view()),
     path("movements/<str:id>/anular", movimientos.Anular.as_view()),
+    path("suppliers", proveedores.Proveedores.as_view()),
+    path("suppliers/<str:id>", proveedores.ProveedorDetalle.as_view()),
+    path("suppliers/<str:id>/prices", proveedores.Costos.as_view()),
+    path("suppliers/<str:id>/price-list/preview", proveedores.ListaVistaPrevia.as_view()),
+    path("suppliers/<str:id>/price-list", proveedores.ListaConfirmar.as_view()),
+    path("expenses", gastos.Gastos.as_view()),
+    path("expenses/summary", gastos.ResumenGastos.as_view()),
+    path("expenses/<str:id>", gastos.GastoDetalle.as_view()),
+    path("dashboard", analisis.Panel.as_view()),
+    path("profitability/products", analisis.Rentabilidad.as_view()),
+    path("profitability/summary", analisis.ResumenRentabilidad.as_view()),
+    path("stockouts", analisis.Quiebres.as_view()),
+    path("dead-stock", analisis.StockParado.as_view()),
+    path("alerts", alertas.Alertas.as_view()),
+    path("alerts/summary", alertas.ResumenAlertas.as_view()),
+    path("alerts/recalculate", alertas.Recalcular.as_view()),
+    path("alerts/<str:id>", alertas.AlertaDetalle.as_view()),
+    path("export/products", exportar.Productos.as_view()),
+    path("export/movements", exportar.Movimientos.as_view()),
+    path("export/profitability", exportar.Rentabilidad.as_view()),
     path("import/preview", importacion.VistaPrevia.as_view()),
     path("import/commit", importacion.Confirmar.as_view()),
 ]

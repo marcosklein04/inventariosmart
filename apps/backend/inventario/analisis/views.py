@@ -1,0 +1,77 @@
+from rest_framework import serializers
+from rest_framework.response import Response
+
+from ..api import Vista, iso, permite
+from ..cursor import por_nombre, por_posicion
+from ..models import Producto
+from ..productos.services import buscar
+from ..tiempo import mes_actual
+from ..validadores import Dias, Mes, PaginaSerializer
+from . import panel, quiebres, rentabilidad, stock_parado
+
+
+class MesSerializer(serializers.Serializer):
+    periodo = Mes(default=mes_actual)
+
+
+class RentabilidadSerializer(PaginaSerializer, MesSerializer):
+    q = serializers.CharField(max_length=120, required=False, allow_blank=True)
+
+
+class QuiebresSerializer(PaginaSerializer):
+    dias = Dias(quiebres.PERIODOS, default=30)
+
+
+class StockParadoSerializer(PaginaSerializer):
+    dias = Dias(stock_parado.PERIODOS, default=90)
+
+
+class Panel(Vista):
+    @permite("DUENIO", "CONTADOR")
+    def get(self, request):
+        return Response(panel.armar(self.consulta(MesSerializer)["periodo"]))
+
+
+class Rentabilidad(Vista):
+    @permite("DUENIO", "CONTADOR")
+    def get(self, request):
+        q = self.consulta(RentabilidadSerializer)
+        consulta = buscar(Producto.objects.filter(activo=True), q.get("q"))
+        productos, siguiente = por_nombre(consulta, q.get("cursor"), q["limit"])
+        return Response(
+            {**rentabilidad.por_producto(productos, q["periodo"]), "siguienteCursor": siguiente}
+        )
+
+
+class ResumenRentabilidad(Vista):
+    @permite("DUENIO", "CONTADOR")
+    def get(self, request):
+        return Response(rentabilidad.resumen(self.consulta(MesSerializer)["periodo"]))
+
+
+def _paginado(q, calculo):
+    items, siguiente = por_posicion(calculo["items"], q.get("cursor"), q["limit"])
+    return Response(
+        {
+            "dias": q["dias"],
+            "desde": iso(calculo["desde"]),
+            "hasta": iso(calculo["hasta"]),
+            "totales": calculo["totales"],
+            "items": items,
+            "siguienteCursor": siguiente,
+        }
+    )
+
+
+class Quiebres(Vista):
+    @permite("DUENIO", "CONTADOR", plan="PRO")
+    def get(self, request):
+        q = self.consulta(QuiebresSerializer)
+        return _paginado(q, quiebres.calcular(q["dias"]))
+
+
+class StockParado(Vista):
+    @permite("DUENIO", "CONTADOR", plan="PRO")
+    def get(self, request):
+        q = self.consulta(StockParadoSerializer)
+        return _paginado(q, stock_parado.calcular(q["dias"]))

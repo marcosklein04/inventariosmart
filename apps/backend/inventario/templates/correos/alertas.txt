@@ -1,0 +1,4 @@
+{% autoescape off %}Productos para reponer en {{ comercio }}:
+{% for a in alertas %}- {{ a.codigo }} · {{ a.nombre }}: stock {{ a.stock }}, cobertura {{ a.cobertura }}, sugerido {{ a.sugerido }} ({{ a.severidad }})
+{% endfor %}
+Ver alertas: {{ web }}/alertas{% endautoescape %}

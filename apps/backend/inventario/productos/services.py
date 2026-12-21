@@ -1,5 +1,7 @@
 """Catálogo de productos (HU-01) e historial de precios de venta (HU-15)."""
 
+from django.db.models import F, Q
+
 from .. import errores, planes, tenant
 from ..api import iso, sin_ceros
 from ..models import Comercio, PrecioVentaHistorial, Producto
@@ -8,6 +10,12 @@ from ..proveedores import costos
 from ..validadores import pesos
 
 NO_ENCONTRADO = "No encontramos ese producto en tu comercio."
+
+POR_ESTADO = {
+    "SIN_STOCK": Q(stock_actual__lte=0),
+    "BAJO": Q(stock_actual__gt=0, stock_actual__lte=F("stock_seguridad")),
+    "OK": Q(stock_actual__gt=F("stock_seguridad")),
+}
 
 
 def normalizar_codigo(codigo):
@@ -34,6 +42,25 @@ def a_producto(p):
         "creadoEn": iso(p.creado_en),
         "actualizadoEn": iso(p.actualizado_en),
     }
+
+
+def buscar(consulta, texto):
+    """Por el comienzo del código o cualquier parte del nombre."""
+    if not texto:
+        return consulta
+    return consulta.filter(
+        Q(codigo_normalizado__startswith=normalizar_codigo(texto)) | Q(nombre__icontains=texto)
+    )
+
+
+def filtrar(q):
+    """El listado con los filtros de la pantalla (ConsultaSerializer)."""
+    consulta = Producto.objects.select_related("proveedor_principal").filter(
+        activo=q["activo"] == "true"
+    )
+    if "estado" in q:
+        consulta = consulta.filter(POR_ESTADO[q["estado"]])
+    return buscar(consulta, q.get("q"))
 
 
 def obtener(id, bloquear=False):

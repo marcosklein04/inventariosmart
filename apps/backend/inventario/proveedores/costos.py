@@ -37,6 +37,16 @@ def proveedor_del_comercio(id):
     return proveedor
 
 
+def proveedor_activo(id):
+    proveedor = proveedor_del_comercio(id)
+    if not proveedor.activo:
+        raise errores.conflicto(
+            f"{proveedor.nombre} está dado de baja. Reactivalo antes de cargar costos.",
+            {"proveedorId": proveedor.id, "activo": False},
+        )
+    return proveedor
+
+
 def ultimos_costos(proveedor_id, productos_ids):
     """Último costo que informó ese proveedor: { producto_id: costo }."""
     filas = (
@@ -50,12 +60,7 @@ def ultimos_costos(proveedor_id, productos_ids):
 def registrar(proveedor_id, costos, origen, lote_id=None, vigente_desde=None):
     """`costos` es { producto_id: costo }. Devuelve (filas, cuántos productos cambiaron de costo)."""
     quien = tenant.requerido()
-    proveedor = proveedor_del_comercio(proveedor_id)
-    if not proveedor.activo:
-        raise errores.conflicto(
-            f"{proveedor.nombre} está dado de baja. Reactivalo antes de cargar costos.",
-            {"proveedorId": proveedor.id, "activo": False},
-        )
+    proveedor = proveedor_activo(proveedor_id)
     # Bloqueados siempre en el mismo orden: importaciones y ediciones se atienden de a una.
     productos = list(
         Producto.objects.select_for_update().filter(id__in=costos).order_by("id")

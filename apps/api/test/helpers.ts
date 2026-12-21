@@ -1,14 +1,18 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import request from 'supertest';
+import { Mailer } from '../src/alerts/mailer';
 import { AppModule } from '../src/app.module';
 import { TokenVerifier } from '../src/auth/firebase.service';
 import type { Identidad } from '../src/auth/provisioning.service';
 import { configurarApp } from '../src/bootstrap';
+import { RELOJ } from '../src/common/reloj';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -64,7 +68,7 @@ export async function crearAppDePrueba(
   /** Reemplazos extra de proveedores (p. ej. el modelo real del asistente). */
   ajustar: (modulo: TestingModuleBuilder) => TestingModuleBuilder = (modulo) => modulo,
 ): Promise<AppDePrueba> {
-  if (process.env['BACKEND'] === 'django') return crearAppDjango();
+  if (process.env['BACKEND'] === 'django') return crearAppDjango(ajustar);
   const moduleRef = await ajustar(
     Test.createTestingModule({ imports: [AppModule], controllers })
       .overrideProvider(TokenVerifier)
@@ -85,10 +89,32 @@ export async function crearAppDePrueba(
 }
 
 /** Las mismas pruebas contra la API en Django: BACKEND=django pnpm test:e2e. */
-async function crearAppDjango(): Promise<AppDePrueba> {
+async function crearAppDjango(
+  ajustar: (modulo: TestingModuleBuilder) => TestingModuleBuilder,
+): Promise<AppDePrueba> {
+  const carpeta = mkdtempSync(join(tmpdir(), 'pruebas-'));
+  const control: Record<string, unknown> = {};
+  const fijar = (cambios: Record<string, unknown>) =>
+    writeFileSync(join(carpeta, 'control.json'), JSON.stringify(Object.assign(control, cambios)));
+  const dobles = new Map<unknown, unknown>([[Mailer, correoDjango(carpeta, fijar)]]);
+  const modulo = {
+    overrideProvider: (que: unknown) => ({
+      useValue: (valor: unknown) => {
+        if (que !== RELOJ) throw new Error('Reemplazo sin equivalente en Django.');
+        fijar({ reloj: (valor as () => Date)().toISOString() });
+        return modulo;
+      },
+    }),
+  };
+  ajustar(modulo as unknown as TestingModuleBuilder);
   const servidor = spawn('python', ['-m', 'pruebas.servidor'], {
     cwd: resolve(__dirname, '../../backend'),
-    env: { ...process.env, SECRET_KEY: 'solo-para-pruebas', PYTHONUTF8: '1' },
+    env: {
+      ...process.env,
+      SECRET_KEY: 'solo-para-pruebas',
+      PYTHONUTF8: '1',
+      CARPETA_PRUEBAS: carpeta,
+    },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const puerto = await new Promise<string>((ok, mal) => {
@@ -101,11 +127,12 @@ async function crearAppDjango(): Promise<AppDePrueba> {
   const prisma = new PrismaService(
     new ConfigService({ DATABASE_URL: process.env['DATABASE_URL'] }),
   );
-  const app = new Proxy({} as INestApplication, {
-    get() {
+  const app = {
+    get(que: unknown) {
+      if (dobles.has(que)) return dobles.get(que);
       throw new Error('Esta prueba usa la aplicación de Nest por dentro: falta pasarla a Django.');
     },
-  });
+  } as unknown as INestApplication;
   return {
     app,
     prisma,
@@ -114,6 +141,30 @@ async function crearAppDjango(): Promise<AppDePrueba> {
       servidor.kill();
       await limpiarBase();
       await prisma.onModuleDestroy();
+      rmSync(carpeta, { recursive: true, force: true });
+    },
+  };
+}
+
+/** El correo de prueba de Django con la forma de `LogMailer`; se hablan por archivos. */
+function correoDjango(carpeta: string, fijar: (cambios: Record<string, unknown>) => void) {
+  const rechazados = new Set<string>();
+  const avisar = () => fijar({ rechazarA: [...rechazados] });
+  const archivo = join(carpeta, 'correos.jsonl');
+  return {
+    get enviados() {
+      if (!existsSync(archivo)) return [];
+      return readFileSync(archivo, 'utf8')
+        .trim()
+        .split('\n')
+        .map((l) => JSON.parse(l) as unknown);
+    },
+    set configurado(si: boolean) {
+      fijar({ configurado: si });
+    },
+    rechazarA: {
+      add: (correo: string) => (rechazados.add(correo), avisar()),
+      delete: (correo: string) => (rechazados.delete(correo), avisar()),
     },
   };
 }

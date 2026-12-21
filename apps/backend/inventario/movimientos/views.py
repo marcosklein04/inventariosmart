@@ -22,15 +22,7 @@ def leer_clave(request, maximo):
 class Movimientos(Vista):
     def get(self, request):
         q = self.consulta(s.ConsultaSerializer)
-        consulta = services.con_datos()
-        columnas = {
-            "productoId": "producto_id",
-            "tipo": "tipo",
-            "desde": "fecha__gte",
-            "hasta": "fecha__lte",
-        }
-        consulta = consulta.filter(**{col: q[c] for c, col in columnas.items() if c in q})
-        filas, siguiente = por_fecha(consulta, "fecha", q.get("cursor"), q["limit"])
+        filas, siguiente = por_fecha(services.filtrar(q), "fecha", q.get("cursor"), q["limit"])
         return Response(
             {"items": [services.a_movimiento(m) for m in filas], "siguienteCursor": siguiente}
         )
