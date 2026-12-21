@@ -8,8 +8,9 @@ PostgreSQL está en el mismo servidor y no se publica a internet. Sin Docker. Lo
 
 ## Antes de empezar
 
-1. En el DNS (Cloudflare): registro **A** `inventario` con la IP del VPS, en **DNS only** (nube gris). Con la nube
-   naranja la API ve la IP de Cloudflare en lugar de la del cliente.
+1. En Cloudflare: registro **A** `inventario` con la IP del VPS, en **Proxied** (nube naranja), y en **SSL/TLS** el modo
+   **Full (strict)**. Con **Flexible** la web entra en un bucle de redirecciones. nginx toma la IP real del cliente de la
+   cabecera de Cloudflare; si algún día cambian sus rangos (cloudflare.com/ips), actualizarlos en `deploy/nginx.conf`.
 2. En Firebase: **Authentication → Settings → Dominios autorizados**, agregar `inventario.softstudio.com.ar`. Sin esto
    el login con Google falla con `auth/unauthorized-domain`.
 3. En el VPS: 2 GB de memoria libres o más para compilar, y:
