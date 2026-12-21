@@ -173,4 +173,4 @@ Documentos de la cátedra (fuente de lo que se sube a la carpeta de Drive del pr
 - **API:** Render (plan Free, Docker) desde `render.yaml`. Cada push a `main` redespliega y corre `prisma migrate deploy`.
 - **Web:** archivos estáticos (`apps/web/dist`) servidos desde un VPS propio.
 - **Base:** Neon (rama `production` para la API, rama `dev` para previews y CI).
-- **CI:** GitHub Actions (`.github/workflows/ci.yml`): lint, formato, typecheck, tests, e2e contra PostgreSQL, build, verificación del contrato OpenAPI y análisis de Flutter.
+- **Verificación:** no hay CI; antes de publicar, correr a mano `pnpm lint`, `pnpm typecheck`, `pnpm test`, los e2e y `pnpm build`, y en `apps/mobile`, `flutter analyze` y `flutter test`.
