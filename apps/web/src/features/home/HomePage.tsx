@@ -10,6 +10,8 @@ import { saludo } from '@/lib/inicio-formato';
 import { useMe } from '@/lib/me';
 import { RUTA_PLAN } from '@/lib/plan-formato';
 import { useProductos } from '@/lib/productos';
+import { RUTA_INTEGRACIONES, useTiendaNube } from '@/lib/tiendanube';
+import { Aviso } from '@/ui/Aviso';
 
 /**
  * Inicio: saludo con el comercio y el panel financiero (HU-04) para DUENIO y CONTADOR; el
@@ -29,6 +31,8 @@ export function HomePage() {
   const vePanel = rol === 'DUENIO' || rol === 'CONTADOR';
   const conAlertas = vePanel && planCumple(me.data?.plan ?? 'FREE', 'PRO');
   const alertas = useResumenAlertas(conAlertas);
+  const tienda = useTiendaNube(conAlertas && rol === 'DUENIO').data;
+  const porRevisar = tienda?.porRevisar.length ?? 0;
   // El EMPLEADO no ve el panel: su inicio resume el stock con dos consultas al listado.
   const bajos = useProductos({ estado: 'BAJO', activo: true }, 100, esEmpleado);
   const sinStock = useProductos({ estado: 'SIN_STOCK', activo: true }, 100, esEmpleado);
@@ -62,6 +66,17 @@ export function HomePage() {
           )}
         </div>
       </header>
+
+      {(porRevisar > 0 || tienda?.tienda?.sinAcceso) && (
+        <Aviso tono="warn">
+          {tienda?.tienda?.sinAcceso
+            ? 'Se cortó la conexión con tu Tienda Nube. '
+            : `${porRevisar} ${porRevisar === 1 ? 'pedido online no se pudo registrar' : 'pedidos online no se pudieron registrar'}. `}
+          <Link to={RUTA_INTEGRACIONES} className="font-semibold underline">
+            Revisar
+          </Link>
+        </Aviso>
+      )}
 
       {vePanel && <Dashboard puedeOperar={rol === 'DUENIO'} />}
 

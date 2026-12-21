@@ -1,0 +1,2 @@
+# /etc/cron.d/inventariosmart
+30 4 * * * inventario bash /opt/inventariosmart/deploy/respaldo.sh 2>&1 | logger -t inventariosmart-respaldo

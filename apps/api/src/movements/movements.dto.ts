@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  CANALES_VENTA,
   ESTADOS_STOCK,
   MOTIVOS_AJUSTE,
   MOTIVOS_INGRESO,
@@ -64,6 +65,9 @@ export class MovimientoDto {
     example: '3900.00',
   })
   precioUnitario!: string | null;
+
+  @ApiProperty({ enum: CANALES_VENTA, description: 'Por dónde entró: el local o la tienda online' })
+  canal!: (typeof CANALES_VENTA)[number];
 
   @ApiProperty({ nullable: true, enum: MOTIVOS_MOVIMIENTO })
   motivo!: (typeof MOTIVOS_MOVIMIENTO)[number] | null;
@@ -133,6 +137,33 @@ export class MovimientoCreateBodyDto {
     description: 'Fecha del hecho. Por defecto, ahora. No puede ser futura.',
   })
   fecha?: string;
+}
+
+export class ItemVentaBodyDto {
+  @ApiProperty({ format: 'uuid' })
+  productoId!: string;
+
+  @ApiProperty({ example: 2, minimum: 1 })
+  cantidad!: number;
+}
+
+export class VentaCreateBodyDto {
+  @ApiProperty({ type: ItemVentaBodyDto, isArray: true, minItems: 1, maxItems: 100 })
+  items!: ItemVentaBodyDto[];
+
+  @ApiPropertyOptional({ maxLength: 200, nullable: true, type: String })
+  observacion?: string | null;
+
+  @ApiPropertyOptional({ format: 'date-time', description: 'Por defecto, ahora' })
+  fecha?: string;
+}
+
+export class VentaDto {
+  @ApiProperty({ type: MovimientoDto, isArray: true })
+  items!: MovimientoDto[];
+
+  @ApiProperty({ example: '11800.00', description: 'Total con IVA' })
+  total!: string;
 }
 
 export class AnulacionBodyDto {

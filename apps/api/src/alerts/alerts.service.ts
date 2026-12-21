@@ -5,6 +5,7 @@ import {
   type AlertaAccion,
   type AlertasQuery,
   DIAS_POSPOSICION,
+  LEAD_TIME_DEFAULT,
   type EstadoAlerta,
   type EvaluacionReposicion,
   type ListaAlertas,
@@ -258,10 +259,13 @@ export class AlertsService {
             resolver: false,
           });
         } else {
-          // Atendida = ya se pidió: no se vuelve a alertar hasta que entre mercadería (CP-06.5, CP-06.5c).
+          // Atendida = ya se pidió: no se vuelve a alertar hasta que entre mercadería (CP-06.5, CP-06.5c)
+          // o hasta que venza el plazo de entrega sin que haya entrado (CP-06.5f).
+          const plazo = (f.leadTimeDias ?? LEAD_TIME_DEFAULT) * 86_400_000;
           const bloqueada =
             f.atendidaEn !== null &&
-            (f.ultimoIngresoEn === null || f.ultimoIngresoEn <= f.atendidaEn);
+            (f.ultimoIngresoEn === null || f.ultimoIngresoEn <= f.atendidaEn) &&
+            ahora.getTime() - f.atendidaEn.getTime() < plazo;
           if (!bloqueada) crear.push({ fila: f, e });
         }
       } else if (f.alertaId) {

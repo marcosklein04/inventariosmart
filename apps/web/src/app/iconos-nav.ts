@@ -9,6 +9,7 @@ import {
   type LucideIcon,
   Package,
   PackageX,
+  Plug,
   Receipt,
   Settings,
   ShoppingCart,
@@ -38,5 +39,6 @@ export const ICONO_NAV: Record<IconoNav, LucideIcon> = {
   asistente: Sparkles,
   usuarios: Users,
   comercio: Settings,
+  integraciones: Plug,
   plan: BadgeCheck,
 };

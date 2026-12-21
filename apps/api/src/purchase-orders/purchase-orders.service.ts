@@ -14,6 +14,7 @@ import {
   type OrdenPatch,
   type OrdenResumen,
   type OrdenesQuery,
+  type RecepcionOrden,
   type SeveridadAlerta,
   type SugerenciaOrdenes,
   type SugerenciaQuery,
@@ -31,6 +32,7 @@ import { armarOrden, htmlDeOrden } from '../alerts/plantillas/orden';
 import { TenantContext } from '../auth/tenant-context';
 import { conflicto, noEncontrado, validacion } from '../common/errors';
 import { Prisma } from '../generated/prisma/client';
+import { MovementsService } from '../movements/movements.service';
 import { PrismaService, type TransaccionRaw } from '../prisma/prisma.service';
 import { contactoDe } from '../suppliers/suppliers.service';
 
@@ -113,6 +115,7 @@ function aItem(i: OrdenRow['items'][number]): ItemOrden {
     producto: i.producto,
     alertaId: i.alertaId,
     cantidad: i.cantidad,
+    cantidadRecibida: i.cantidadRecibida,
     costoUnitarioNeto: costo,
     subtotal: subtotalItem(i.cantidad, costo),
   };
@@ -138,6 +141,7 @@ export function aOrden(o: OrdenRow): OrdenCompra {
     confirmadaEn: o.confirmadaEn?.toISOString() ?? null,
     enviadaEn: o.enviadaEn?.toISOString() ?? null,
     enviadaA: o.enviadaA,
+    recibidaEn: o.recibidaEn?.toISOString() ?? null,
     canceladaEn: o.canceladaEn?.toISOString() ?? null,
     creadoEn: o.creadoEn.toISOString(),
     actualizadoEn: o.actualizadoEn.toISOString(),
@@ -172,6 +176,7 @@ export class PurchaseOrdersService {
     private readonly prisma: PrismaService,
     private readonly alerts: AlertsService,
     private readonly mailer: Mailer,
+    private readonly movements: MovementsService,
   ) {}
 
   /** Alertas abiertas agrupadas por proveedor más conveniente (CP-07.1, CP-07.1b, CP-07.1c). */
@@ -353,6 +358,7 @@ export class PurchaseOrdersService {
   async editar(id: string, dto: OrdenPatch): Promise<OrdenCompra> {
     const { comercioId, usuarioId } = TenantContext.requerido();
     await this.prisma.transaccionTenant(async (tx) => {
+      await this.bloquear(tx, comercioId, id);
       const orden = await tx.ordenCompra.findFirst({
         where: { id, comercioId },
         include: { proveedor: true, items: true },
@@ -437,6 +443,7 @@ export class PurchaseOrdersService {
     const { comercioId, usuarioId } = TenantContext.requerido();
     const ahora = new Date();
     const paraEnviar = await this.prisma.transaccionTenant(async (tx) => {
+      await this.bloquear(tx, comercioId, id);
       const orden = await tx.ordenCompra.findFirst({
         where: { id, comercioId },
         include: INCLUIR_ORDEN,
@@ -490,8 +497,9 @@ export class PurchaseOrdersService {
         texto: paraEnviar.texto,
         ...(paraEnviar.responderA ? { responderA: paraEnviar.responderA } : {}),
       });
-      await this.prisma.tenant.ordenCompra.update({
-        where: { id },
+      // Con condición de estado: si la cancelaron mientras salía el correo, sigue cancelada.
+      await this.prisma.tenant.ordenCompra.updateMany({
+        where: { id, estado: 'CONFIRMADA' },
         data: enviado
           ? { estado: 'ENVIADA', enviadaEn: new Date(), enviadaA: paraEnviar.email }
           : { motivoNoEnvio: 'ENVIO_FALLIDO' },
@@ -537,20 +545,124 @@ export class PurchaseOrdersService {
     return this.obtener(id);
   }
 
-  /** Un BORRADOR pasa a CANCELADA y se conserva (CP-07.5b). */
+  /**
+   * Pasa a CANCELADA y se conserva (CP-07.5b). Una orden ya confirmada también se puede cancelar
+   * mientras no haya llegado nada: sus productos vuelven a alertar (CP-07.7e).
+   */
   async cancelar(id: string): Promise<OrdenCompra> {
     const { comercioId } = TenantContext.requerido();
-    await this.prisma.transaccionTenant(async (tx) => {
-      const orden = await tx.ordenCompra.findFirst({ where: { id, comercioId } });
+    const liberadas = await this.prisma.transaccionTenant(async (tx) => {
+      await this.bloquear(tx, comercioId, id);
+      const orden = await tx.ordenCompra.findFirst({
+        where: { id, comercioId },
+        include: { items: { select: { cantidadRecibida: true } } },
+      });
       if (!orden) throw noEncontrado(MENSAJE_NO_ENCONTRADO);
-      this.exigirBorrador(orden.estado);
+      if (orden.estado === 'CANCELADA' || orden.estado === 'RECIBIDA') {
+        throw conflicto('La orden ya está cerrada.', { estado: orden.estado });
+      }
+      if (orden.items.some((i) => i.cantidadRecibida > 0)) {
+        throw conflicto(
+          'Ya recibiste parte de esta orden. Registrá la recepción indicando que no llega nada más.',
+          { estado: orden.estado },
+        );
+      }
       const ahora = new Date();
       await tx.ordenCompra.update({
         where: { id },
         data: { estado: 'CANCELADA', canceladaEn: ahora, actualizadoEn: ahora },
       });
+      return this.liberarAlertas(tx, comercioId, id, ahora);
     });
+    if (liberadas > 0) await this.alerts.recalcular();
     return this.obtener(id);
+  }
+
+  /**
+   * Registra una entrega (CP-07.7): un INGRESO por producto recibido, con el número de la orden.
+   * Queda RECIBIDA cuando llegó todo lo pedido o cuando el dueño avisa que no llega más.
+   */
+  async recibir(id: string, dto: RecepcionOrden): Promise<OrdenCompra> {
+    const { comercioId } = TenantContext.requerido();
+    await this.prisma.transaccionTenant(async (tx) => {
+      await this.bloquear(tx, comercioId, id);
+      const orden = await tx.ordenCompra.findFirst({
+        where: { id, comercioId },
+        // Orden fijo de bloqueo de productos: dos recepciones simultáneas no se traban entre sí.
+        include: { items: { orderBy: { productoId: 'asc' } } },
+      });
+      if (!orden) throw noEncontrado(MENSAJE_NO_ENCONTRADO);
+      if (orden.estado !== 'CONFIRMADA' && orden.estado !== 'ENVIADA') {
+        throw conflicto('Sólo se recibe una orden confirmada o enviada.', { estado: orden.estado });
+      }
+      if (orden.actualizadoEn.getTime() !== Date.parse(dto.actualizadoEn)) {
+        throw conflicto('La orden cambió desde que la abriste. Revisala antes de registrar.');
+      }
+      const llego = new Map(dto.items.map((i) => [i.productoId, i.cantidad]));
+      if (dto.items.some((d) => !orden.items.some((i) => i.productoId === d.productoId))) {
+        throw validacion('Hay productos que no están en la orden.', {
+          items: 'Sólo se reciben productos de la orden.',
+        });
+      }
+
+      let completa = true;
+      for (const item of orden.items) {
+        const cantidad = llego.get(item.productoId) ?? 0;
+        if (item.cantidadRecibida + cantidad < item.cantidad) completa = false;
+        if (cantidad === 0) continue;
+        await this.movements.registrarEnTransaccion(tx, {
+          productoId: item.productoId,
+          tipo: 'INGRESO',
+          cantidad,
+          motivo: 'COMPRA',
+          observacion: `Recepción de ${formatearNumeroOrden(orden.numero)}`,
+        });
+        await tx.ordenCompraItem.update({
+          where: { id: item.id },
+          data: { cantidadRecibida: { increment: cantidad } },
+        });
+        if (dto.actualizarCostos && item.costoUnitarioNeto !== null) {
+          await tx.producto.update({
+            where: { id: item.productoId },
+            data: { costoReposicion: item.costoUnitarioNeto },
+            select: { id: true },
+          });
+        }
+      }
+
+      const ahora = new Date();
+      const cierra = completa || dto.cerrar;
+      await tx.ordenCompra.update({
+        where: { id },
+        data: {
+          // Siempre avanza, aunque dos cambios caigan en el mismo milisegundo: es la versión.
+          actualizadoEn: new Date(Math.max(ahora.getTime(), orden.actualizadoEn.getTime() + 1)),
+          ...(cierra ? { estado: 'RECIBIDA', recibidaEn: ahora } : {}),
+        },
+      });
+      if (cierra) await this.liberarAlertas(tx, comercioId, id, ahora);
+    });
+    await this.alerts.recalcular();
+    return this.obtener(id);
+  }
+
+  /** Un cambio por orden a la vez: confirmar, editar, cancelar y recibir no se pisan. */
+  private async bloquear(tx: TransaccionRaw, comercioId: string, id: string): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM orden_compra
+      WHERE id = ${id}::uuid AND comercio_id = ${comercioId}::uuid FOR UPDATE`;
+  }
+
+  /** Cierra las alertas que atendió la orden: si el producto sigue bajo, se genera una nueva. */
+  private liberarAlertas(
+    tx: TransaccionRaw,
+    comercioId: string,
+    ordenId: string,
+    ahora: Date,
+  ): Promise<number> {
+    return tx.$executeRaw`
+      UPDATE alerta SET estado = 'RESUELTA', resuelta_en = ${ahora}, actualizada_en = ${ahora}
+      WHERE comercio_id = ${comercioId}::uuid AND orden_compra_id = ${ordenId}::uuid
+        AND estado = 'ATENDIDA'`;
   }
 
   private exigirBorrador(estado: EstadoOrden): void {

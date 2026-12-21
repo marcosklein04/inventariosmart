@@ -7,6 +7,8 @@ import { z } from 'zod';
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  /** Detrás de nginx, 127.0.0.1: la API no se alcanza desde internet salteando el HTTPS. */
+  HOST: z.string().trim().min(1).optional(),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL es obligatoria'),
   DIRECT_URL: z.string().optional(),
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
@@ -25,6 +27,19 @@ export const envSchema = z.object({
   MAIL_FROM: z.string().trim().min(3).default('InventarioSmart <onboarding@resend.dev>'),
   /** URL de la web publicada, para los enlaces de los correos. */
   WEB_URL: z.string().url().default('http://localhost:5173'),
+  /** Dirección pública de la API para los avisos de Tienda Nube. Sin definir, la de la web. */
+  API_URL: z.string().trim().optional(),
+  /** Tienda Nube (HU-20). Sin las tres claves la integración figura como no disponible. */
+  TIENDANUBE_APP_ID: z.string().trim().optional(),
+  TIENDANUBE_CLIENT_SECRET: z.string().trim().optional(),
+  /** Cifra los tokens guardados. Si cambia, las tiendas se tienen que volver a conectar. */
+  TIENDANUBE_TOKEN_KEY: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || v.length >= 32, 'debe tener al menos 32 caracteres')
+    .optional(),
+  TIENDANUBE_API_URL: z.string().url().default('https://api.tiendanube.com/2026-11'),
+  TIENDANUBE_APPS_URL: z.string().url().default('https://www.tiendanube.com/apps'),
   /** Fuentes públicas de indicadores económicos (HU-15); sin credenciales. */
   INDEC_API_URL: z.string().url().default('https://apis.datos.gob.ar/series/api'),
   BCRA_API_URL: z.string().url().default('https://api.bcra.gob.ar/estadisticas/v4.0'),

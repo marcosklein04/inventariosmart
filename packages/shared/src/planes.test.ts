@@ -15,7 +15,7 @@ const claves = (lista: readonly { clave: string }[]) => lista.map((f) => f.clave
 
 describe('catálogo de funcionalidades (design D1)', () => {
   it('tiene claves únicas y un plan mínimo válido en cada una', () => {
-    expect(FUNCIONALIDADES).toHaveLength(14);
+    expect(FUNCIONALIDADES).toHaveLength(15);
     expect(new Set(claves(FUNCIONALIDADES)).size).toBe(FUNCIONALIDADES.length);
     for (const f of FUNCIONALIDADES) {
       expect(PLANES).toContain(f.planMinimo);
@@ -40,6 +40,7 @@ describe('catálogo de funcionalidades (design D1)', () => {
       'reportes',
       'inflacion',
       'remarcacion',
+      'tiendaNube',
     ]);
     expect(claves(funcionalidadesPropias('PREMIUM'))).toEqual(['comparador', 'asistente']);
   });

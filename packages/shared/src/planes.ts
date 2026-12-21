@@ -112,6 +112,12 @@ export const FUNCIONALIDADES = [
     planMinimo: 'PRO',
   },
   {
+    clave: 'tiendaNube',
+    nombre: 'Tienda Nube',
+    descripcion: 'Las ventas online descuentan tu stock y la tienda se actualiza sola.',
+    planMinimo: 'PRO',
+  },
+  {
     clave: 'comparador',
     nombre: 'Comparador de proveedores',
     descripcion: 'A quién conviene comprarle cada insumo, por precio, plazo y confiabilidad.',

@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
@@ -11,6 +12,7 @@ import type { Env } from './config/env';
 
 export const API_PREFIX = 'api/v1';
 export const LIMITE_JSON = '2mb';
+const RUTA_AVISOS = '/integrations/tiendanube/webhook';
 
 /** Crea la aplicación con toda la configuración transversal, sin escuchar en un puerto. */
 export async function crearApp(): Promise<INestApplication> {
@@ -25,7 +27,16 @@ export function configurarApp(app: INestApplication): void {
   const config = app.get(ConfigService<Env, true>);
   app.setGlobalPrefix(API_PREFIX);
   // Una remarcación o una importación de 5.000 productos supera los 100 kB por defecto.
-  (app as NestExpressApplication).useBodyParser('json', { limit: LIMITE_JSON });
+  (app as NestExpressApplication).useBodyParser('json', {
+    limit: LIMITE_JSON,
+    // La firma de los avisos de Tienda Nube se calcula sobre el cuerpo tal como llegó.
+    verify: (req: IncomingMessage & { rawBody?: Buffer }, _res: ServerResponse, buf: Buffer) => {
+      if (req.url?.includes(RUTA_AVISOS)) req.rawBody = buf;
+    },
+  });
+  // Detrás del proxy, req.ip tiene que ser la del cliente: si no, el límite de pedidos es uno para todos.
+  // Sólo se confía en proxies de redes privadas; desde internet la cabecera se ignora.
+  (app as NestExpressApplication).set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
   app.use(TenantContext.middleware);
   app.use(helmet());
   app.enableCors({

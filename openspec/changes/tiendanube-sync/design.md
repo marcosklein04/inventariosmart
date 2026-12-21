@@ -1,16 +1,16 @@
 ## Context
 
-Datos de la documentación oficial (versión 2025-03, leída el 21/12/2026 en `tiendanube.github.io/api-documentation`). Cada página avisa que el contenido se mudó a `nuvemshop.dev`: hay que releerlo ahí antes de programar.
+Datos de la documentación oficial (versión 2026-11, la estable, leída el 21/12/2026 en `nuvemshop.dev`).
 
 | Tema | Dato |
 | --- | --- |
 | Autorización | OAuth con `code` de 5 minutos. El token no vence; se invalida al pedir otro o al desinstalar |
-| Llamadas | `https://api.tiendanube.com/2025-03/{store_id}`, `Authorization: Bearer` y `User-Agent` obligatorio |
+| Llamadas | `https://api.tiendanube.com/2026-11/{store_id}`, `Authorization: Bearer` y `User-Agent` obligatorio |
 | Límite | Ráfagas de 40 y 2 por segundo, por tienda y app; al pasarse, 429 |
 | Webhooks | Mandan sólo el id del pedido. Firma HMAC-SHA256 del cuerpo en `x-linkedstore-hmac-sha256`. Hay que responder en 3 s |
 | Reintentos | Enseguida, a los 5, 10 y 15 minutos y después espaciados hasta 48 horas; pueden llegar repetidos y desordenados |
 | Pedidos | `GET /orders` filtra por `updated_at_min`; `payment_status: paid`; `status: cancelled` |
-| Stock | `POST /products/{id}/variants/stock` con `replace` fija un valor; en tiendas con varios depósitos `stock` es de sólo lectura |
+| Stock | `PATCH /products/stock-price` fija hasta 50 variantes por llamada con `inventory_levels`; con más de un depósito hay que indicar cuál |
 | Privacidad | Tres webhooks obligatorios: `store/redact`, `customers/redact` y `customers/data_request` |
 
 Del lado propio:
@@ -56,13 +56,16 @@ El token se cifra con AES-256-GCM (`node:crypto`) y la clave `TIENDANUBE_TOKEN_K
 
 La venta online ya ocurrió, así que rechazarla en silencio la perdería; permitir stock negativo rompería ADR 0006. Por eso queda en `REVISAR` con un aviso visible en Inicio. El dueño ajusta el stock y la registra, o la cancela en la tienda.
 
-### D5. API dormida
+### D5. Avisos perdidos
 
-Los reintentos de Tienda Nube cubren el arranque en frío: el primer aviso puede fallar por tiempo y los siguientes entran. Además, al abrir la web y con "Sincronizar ahora" se piden los pedidos con `updated_at_min = sincronizado_hasta`, menos un margen. Con eso no hace falta un servidor siempre prendido; el costo es que una venta puede tardar minutos en verse.
+Tienda Nube reintenta hasta 48 horas. Además, cada 10 minutos y con "Sincronizar ahora" se piden los pedidos con `updated_at_min`, menos un margen de 10 minutos. En un servidor que se duerme (Render Free) esa vuelta corre sólo mientras está despierto.
 
 ### D6. Envío de stock
 
-Después de confirmar cualquier movimiento, se manda el **valor absoluto** de la variante, no la diferencia: repetirlo no daña. Va fuera de la transacción y sin frenar la venta del mostrador. Si falla, `ultimo_stock_enviado` queda distinto del actual y la próxima sincronización lo corrige, respetando el límite de 2 por segundo.
+Cada 15 segundos se compara, en la base, el stock que corresponde con el último leído o enviado, y se manda el **valor absoluto** de lo que difiere. No depende de quién cambió el stock (ventas, recepciones, importaciones), junta varias ventas seguidas en un envío y no frena el mostrador. Si falla, la diferencia sigue ahí y se reintenta a los 5 minutos.
+
+- **Lo que se manda** es el stock local menos lo pedido online que todavía no es una venta (sin pagar o para revisar).
+- **Empieza apagado:** conectar no toca la tienda. El dueño ve las diferencias y lo activa; si no, un comercio con el stock sin cargar vaciaría su tienda.
 
 ### D7. Endpoints
 
@@ -73,7 +76,7 @@ Después de confirmar cualquier movimiento, se manda el **valor absoluto** de la
 | `POST /api/v1/integrations/tiendanube/callback` (`code` y `state`) | DUENIO | PRO |
 | `POST /api/v1/integrations/tiendanube/sync` | DUENIO | PRO |
 | `DELETE /api/v1/integrations/tiendanube` | DUENIO | — |
-| `GET /api/v1/integrations/tiendanube/orders?estado=REVISAR` | DUENIO | PRO |
+| `POST /api/v1/integrations/tiendanube/stock` (activa el envío) | DUENIO | PRO |
 | `POST /api/v1/integrations/tiendanube/orders/:id/register` | DUENIO | PRO |
 | `POST /api/v1/integrations/tiendanube/webhook` | público, con firma | — |
 
@@ -83,9 +86,10 @@ Desconectar no pide plan: quien baja a FREE tiene que poder cortar el acceso.
 
 ## Risks / Trade-offs
 
-- **[Pedidos sin pagar]** La documentación leída no dice en qué momento Tienda Nube descuenta su stock. Si lo hace al crear el pedido, mandar el valor absoluto puede volver a ofrecer unidades ya pedidas. → Probarlo en la tienda de demostración antes de D6. Si pasa, descontar del valor enviado lo pedido y no pagado.
+- **[Pedidos sin pagar]** La documentación no dice en qué momento Tienda Nube descuenta su stock. → Se resta lo pedido y no registrado del valor enviado, que es correcto en los dos casos.
 - **[SKU]** No está documentado si distingue mayúsculas ni qué pasa con los repetidos. → Se traen las variantes y se compara acá con `normalizarCodigo`; un SKU repetido no se vincula.
-- **[Homologación]** Falta averiguar si Tienda Nube exige revisar la app antes de usarla con tiendas reales.
+- **[Homologación]** Resuelto: con el enlace de instalación la puede usar cualquier tienda; la revisión sólo hace falta para publicarla en la tienda de aplicaciones.
+- **[Bajas atrasadas]** El aviso de desinstalación puede llegar después de reconectar. → Antes de borrar se comprueba que el acceso ya no funcione.
 - **[Privacidad]** Alcanza con no guardar datos del comprador, pero los webhooks obligatorios tienen que responder igual.
 
 ## Decidido el 21/12/2026

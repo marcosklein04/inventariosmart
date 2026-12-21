@@ -22,7 +22,7 @@ em.captura { color: #8a5a00; }
 <p>Versión 1.0 · 09/10/2026</p>
 <p>Trabajo final de carrera · Analista de Sistemas · Escuela Da Vinci</p>
 <p>Alumno: Franco Gaggero</p>
-<p>Web: <a href="https://inventariosmart0.vercel.app">https://inventariosmart0.vercel.app</a> · App para celulares Android</p>
+<p>Web: <a href="https://inventario.softstudio.com.ar">https://inventario.softstudio.com.ar</a> · App para celulares Android</p>
 
 <h3>A quién va dirigido</h3>
 <p>Este manual es para las personas que usan InventarioSmart todos los días en un comercio: el dueño o la dueña, los empleados que venden y reponen en el mostrador, y el contador o la contadora que revisa los números. No hace falta saber de computación: cada tarea está explicada paso a paso, con los nombres exactos de los botones y menús entre comillas, tal como aparecen en la pantalla.</p>
@@ -94,6 +94,7 @@ em.captura { color: #8a5a00; }
 <tr><td>Reportes semanales</td><td>No</td><td>Sí</td><td>Sí</td></tr>
 <tr><td>Precios frente a la inflación</td><td>No</td><td>Sí</td><td>Sí</td></tr>
 <tr><td>Remarcación asistida</td><td>No</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Tienda Nube</td><td>No</td><td>Sí</td><td>Sí</td></tr>
 <tr><td>Comparador de proveedores</td><td>No</td><td>No</td><td>Sí</td></tr>
 <tr><td>Asistente con IA</td><td>No</td><td>No</td><td>Sí</td></tr>
 </table>
@@ -105,7 +106,7 @@ em.captura { color: #8a5a00; }
 <ul>
 <li>Una computadora, tablet o celular con un navegador actualizado (Chrome, Edge, Firefox o Safari).</li>
 <li>Conexión a internet.</li>
-<li>No hay que instalar nada: entrá a <strong>https://inventariosmart0.vercel.app</strong>.</li>
+<li>No hay que instalar nada: entrá a <strong>https://inventario.softstudio.com.ar</strong>.</li>
 <li>Si vas a entrar con Google, el navegador tiene que permitir las ventanas emergentes de la página.</li>
 </ul>
 
@@ -299,6 +300,7 @@ em.captura { color: #8a5a00; }
 <li>Tocá “Registrar venta”, “Registrar ingreso” o “Registrar ajuste”.</li>
 </ol>
 <p>Vas a ver con cuántas unidades queda el producto. Si quedó bajo o sin stock, el mensaje agrega “Conviene reponer.” El formulario queda abierto con el mismo tipo y producto para cargar otro movimiento; tocá “Ver historial” para ir a la lista.</p>
+<p><strong>Vender varios productos juntos (dueño y empleado):</strong> en “Movimientos” tocá “Nueva venta”, buscá y agregá cada producto, corregí las cantidades y tocá “Registrar venta”. Si falta stock de alguno, no se registra nada y el mensaje te dice cuál. Esta pantalla está en la web.</p>
 <p>El stock nunca queda negativo: si querés vender más de lo que hay, el sistema no registra nada y te avisa, por ejemplo: “No hay stock suficiente de Filtro de aire FA-220: quedan 3 unidades y el movimiento resta 5.” Vender exactamente lo que queda sí se puede.</p>
 <p><em class="captura">[Captura: Formulario “Registrar movimiento” con la pestaña Venta]</em></p>
 <p><strong>Ver el historial:</strong> en “Movimientos” ves cada movimiento con “Fecha”, “Tipo”, “Producto”, “Cantidad”, “Stock” resultante, quién lo “Registró” y el “Motivo”. Podés filtrar por “Todos”, “Venta”, “Ingreso” o “Ajuste” y por fechas “Desde” / “Hasta”.</p>
@@ -398,7 +400,7 @@ em.captura { color: #8a5a00; }
 
 <h3>4.8 Órdenes de compra (plan Pro)</h3>
 <p>El sistema arma el pedido y redacta el mensaje; vos revisás y confirmás. <strong>Nada se envía sin tu confirmación.</strong> Sólo el dueño crea, edita, confirma y cancela órdenes; el contador las ve y puede copiar el texto. Entrá desde “Compras” → “Órdenes”.</p>
-<p>Estados de una orden: “Borrador” → “Confirmada” → “Enviada”, o “Cancelada”.</p>
+<p>Estados de una orden: “Borrador” → “Confirmada” → “Enviada” → “Recibida”, o “Cancelada”.</p>
 <p><strong>1. Crear el borrador</strong></p>
 <ol>
 <li>Tocá “Nueva orden” (o “Generar orden” en Alertas).</li>
@@ -423,7 +425,15 @@ em.captura { color: #8a5a00; }
 </ul>
 <p>Al confirmar, las alertas de esos productos quedan como “Atendida”. Si el correo no pudo enviarse, la orden queda “Confirmada” y te avisa: “El correo no pudo enviarse: copiá el texto y envialo por otro medio.”</p>
 <p><em class="captura">[Captura: Detalle de una orden en borrador con el botón “Confirmar y enviar por WhatsApp”]</em></p>
-<p><strong>4. Cancelar un borrador:</strong> tocá “Cancelar borrador” y confirmá. La orden se conserva como “Cancelada”. Sólo se pueden editar o cancelar órdenes en borrador.</p>
+<p><strong>4. Recibir la mercadería (en la web)</strong></p>
+<ol>
+<li>Abrí la orden. En “Recibir mercadería” aparece lo que falta de cada producto.</li>
+<li>Corregí las cantidades con lo que llegó de verdad.</li>
+<li>Si el precio cambió, marcá “Actualizar el costo de los productos con el de esta orden”.</li>
+<li>Tocá “Registrar recepción”. Las unidades entran al stock como ingreso.</li>
+</ol>
+<p>Si llegó una parte, la orden sigue abierta y podés registrar el resto cuando llegue. Si lo que falta no va a llegar, marcá “Lo que falta no va a llegar: cerrar la orden”.</p>
+<p><strong>5. Cancelar:</strong> tocá “Cancelar borrador” o “Cancelar orden” y confirmá. La orden se conserva como “Cancelada”. Una orden confirmada se puede cancelar mientras no hayas recibido nada: los productos vuelven a las alertas y al proveedor le avisás vos. Sólo se editan los borradores.</p>
 
 <h3>4.9 Reportes semanales (plan Pro)</h3>
 <p>Cada lunes a las 8 de la mañana te llega por correo cómo te fue la semana anterior (de lunes a domingo). Los reportes también quedan en “Análisis” → “Reportes”.</p>
@@ -539,6 +549,17 @@ em.captura { color: #8a5a00; }
 <h3>4.20 Tema claro u oscuro</h3>
 <p>Abajo del menú, al lado de tu email, está el botón para cambiar el tema: dice “Cambiar a tema claro” o “Cambiar a tema oscuro”. La web recuerda tu elección; si nunca elegiste, sigue el tema de tu computadora. En el celular, el botón está dentro de “Más”.</p>
 
+<h3>4.21 Integraciones: Tienda Nube (plan Pro)</h3>
+<p>Si vendés en Tienda Nube, el dueño puede conectar la tienda para llevar un solo stock. Entrá desde “Cuenta” → “Integraciones”.</p>
+<ol>
+<li>Revisá que el SKU de cada artículo de la tienda sea igual al código del producto en InventarioSmart: así se vinculan.</li>
+<li>Tocá “Conectar mi tienda” y aceptá en Tienda Nube.</li>
+<li>Mirá en “Stock de la tienda” qué cambiaría. Si está bien, tocá “Activar el envío de stock”. Desde ahí, <strong>el stock de InventarioSmart reemplaza al de la tienda</strong>.</li>
+</ol>
+<p>Cada pedido pagado se registra solo como venta, al precio que se cobró, y si se cancela se anula. En “Movimientos” figura como “Tienda Nube”.</p>
+<p>Si un pedido trae algo sin stock o sin vincular, queda en “Pedidos para revisar” y lo vas a ver avisado en Inicio. Corregí lo que falta y tocá “Registrar”.</p>
+<p>“Desconectar” corta la conexión sin borrar las ventas. No guardamos datos de tus compradores.</p>
+
 <!-- ============================================================ -->
 <h2>5. La app para Android</h2>
 <p>La app está pensada para el mostrador: tareas que se hacen en menos de un minuto. Usás la misma cuenta que en la web.</p>
@@ -595,7 +616,7 @@ em.captura { color: #8a5a00; }
 <li><strong>Compras</strong> (dueño y contador): “Órdenes de compra” (ver 5.7).</li>
 <li><strong>Asistente</strong> (dueño): “Asistente con IA”, igual que en la web (ver 4.15). Con el ícono “Conversaciones” ves las anteriores y con “Nueva conversación” empezás otra.</li>
 <li><strong>Apariencia</strong>: elegí el tema “Sistema”, “Claro” u “Oscuro”. La elección queda guardada en el teléfono.</li>
-<li><strong>En la web</strong>: te recuerda qué tareas se hacen en la web (importar planillas, proveedores y listas de precios, gastos del mes, remarcación, usuarios y planes) y la dirección inventariosmart0.vercel.app.</li>
+<li><strong>En la web</strong>: te recuerda qué tareas se hacen en la web (importar planillas, proveedores y listas de precios, gastos del mes, remarcación, usuarios y planes) y la dirección inventario.softstudio.com.ar.</li>
 <li>“Cerrar sesión”: sale de la cuenta en el momento.</li>
 </ul>
 <p>Si tu plan no incluye una sección, la app te lo avisa y te recuerda que podés cambiar de plan desde la web.</p>

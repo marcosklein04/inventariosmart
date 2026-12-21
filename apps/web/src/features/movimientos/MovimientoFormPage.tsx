@@ -8,14 +8,15 @@ import {
   type Producto,
   type TipoMovimiento,
 } from '@inventariosmart/shared';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ErrorApi, mensajeDe } from '@/lib/api';
 import { ahoraLocal, localAIso, useRegistrarMovimiento } from '@/lib/movimientos';
-import { ETIQUETA_ESTADO, useProducto, useProductos } from '@/lib/productos';
+import { ETIQUETA_ESTADO, useProducto } from '@/lib/productos';
 import { Aviso } from '@/ui/Aviso';
 import { Campo } from '@/ui/Campo';
+import { BuscadorProducto } from './BuscadorProducto';
 
 const esTipo = (v: string | null): v is TipoMovimiento =>
   (TIPOS_MOVIMIENTO as readonly string[]).includes(v ?? '');
@@ -37,8 +38,6 @@ export function MovimientoFormPage() {
   const [productoId, setProductoId] = useState<string | undefined>(
     params.get('productoId') ?? undefined,
   );
-  const [busqueda, setBusqueda] = useState('');
-  const [q, setQ] = useState('');
   const [cantidad, setCantidad] = useState('');
   const [fecha, setFecha] = useState(ahoraLocal);
   const [motivo, setMotivo] = useState('');
@@ -49,13 +48,6 @@ export function MovimientoFormPage() {
   const producto = useProducto(productoId);
   const registrar = useRegistrarMovimiento();
 
-  useEffect(() => {
-    const id = setTimeout(() => setQ(busqueda.trim()), 300);
-    return () => clearTimeout(id);
-  }, [busqueda]);
-  const candidatos = useProductos({ q, activo: true }, 8);
-  const resultados = candidatos.data?.pages[0]?.items ?? [];
-
   // Al cambiar el tipo, el motivo anterior puede no aplicar.
   useEffect(() => {
     setMotivo('');
@@ -64,8 +56,6 @@ export function MovimientoFormPage() {
 
   const elegir = (p: Producto) => {
     setProductoId(p.id);
-    setBusqueda('');
-    setQ('');
     setErrores((e) => ({ ...e, productoId: '' }));
   };
 
@@ -198,54 +188,7 @@ export function MovimientoFormPage() {
               </div>
             </div>
           ) : (
-            <div className="relative">
-              <Search
-                className="w-4 h-4 text-t3 absolute left-3 top-1/2 -translate-y-1/2"
-                aria-hidden
-              />
-              <input
-                type="search"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar por código o nombre…"
-                aria-label="Buscar producto"
-                autoFocus
-                aria-invalid={errores['productoId'] ? true : undefined}
-                className={`w-full rounded-xl bg-field border pl-9 pr-4 py-3 text-sm outline-none focus:ring-4 focus:ring-brand/15 ${
-                  errores['productoId']
-                    ? 'border-crit/60 focus:border-crit'
-                    : 'border-line focus:border-brand-2'
-                }`}
-              />
-              {errores['productoId'] && (
-                <span className="block text-xs text-crit mt-1.5">{errores['productoId']}</span>
-              )}
-              {(q || resultados.length > 0) && (
-                <ul className="mt-2 rounded-xl border border-line divide-y divide-line overflow-hidden">
-                  {candidatos.isPending && <li className="px-4 py-2 text-sm text-t2">Buscando…</li>}
-                  {candidatos.isSuccess && resultados.length === 0 && (
-                    <li className="px-4 py-2 text-sm text-t2">Ningún producto coincide.</li>
-                  )}
-                  {resultados.map((r) => (
-                    <li key={r.id}>
-                      <button
-                        type="button"
-                        onClick={() => elegir(r)}
-                        className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-fill"
-                      >
-                        <span>
-                          <span className="font-semibold">{r.nombre}</span>{' '}
-                          <span className="text-xs text-t2 font-mono">{r.codigo}</span>
-                        </span>
-                        <span className="text-xs text-t2 tabular-nums whitespace-nowrap">
-                          {r.stockActual} en stock
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <BuscadorProducto onElegir={elegir} error={errores['productoId']} />
           )}
         </div>
 

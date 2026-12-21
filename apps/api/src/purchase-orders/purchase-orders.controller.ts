@@ -37,6 +37,8 @@ import {
   OrdenPatchSchema,
   type OrdenesQuery,
   OrdenesQuerySchema,
+  type RecepcionOrden,
+  RecepcionOrdenSchema,
   SEVERIDADES_SUGERENCIA,
   type SugerenciaOrdenes,
   type SugerenciaQuery,
@@ -51,6 +53,7 @@ import {
   OrdenCompraDto,
   OrdenCreateBodyDto,
   OrdenPatchBodyDto,
+  RecepcionOrdenBodyDto,
   SugerenciaOrdenesDto,
 } from './purchase-orders.dto';
 import { PurchaseOrdersService } from './purchase-orders.service';
@@ -172,13 +175,41 @@ export class PurchaseOrdersController {
     return this.ordenes.marcarEnviada(id);
   }
 
+  @Post(':id/receive')
+  @Roles('DUENIO')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Registrar lo que llegó de una orden, total o parcial',
+    description:
+      'Registra un INGRESO por producto recibido. Queda RECIBIDA cuando llegó todo o con `cerrar`. `actualizadoEn` tiene que ser el de la orden que se está viendo: si cambió, responde 409.',
+  })
+  @ApiBody({ type: RecepcionOrdenBodyDto })
+  @ApiOkResponse({ type: OrdenCompraDto })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({
+    type: ApiErrorDto,
+    description: 'La orden no está confirmada ni enviada, o cambió desde que se abrió',
+  })
+  recibir(
+    @Param('id', UUID_V4) id: string,
+    @Body(new ZodValidationPipe(RecepcionOrdenSchema)) body: RecepcionOrden,
+  ): Promise<OrdenCompra> {
+    return this.ordenes.recibir(id, body);
+  }
+
   @Post(':id/cancel')
   @Roles('DUENIO')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cancelar un borrador (se conserva como CANCELADA)' })
+  @ApiOperation({
+    summary: 'Cancelar una orden de la que no llegó nada (se conserva como CANCELADA)',
+  })
   @ApiOkResponse({ type: OrdenCompraDto })
   @ApiNotFoundResponse({ type: ApiErrorDto })
-  @ApiConflictResponse({ type: ApiErrorDto, description: 'Sólo se cancela un BORRADOR' })
+  @ApiConflictResponse({
+    type: ApiErrorDto,
+    description: 'La orden ya está cerrada o recibida en parte',
+  })
   cancelar(@Param('id', UUID_V4) id: string): Promise<OrdenCompra> {
     return this.ordenes.cancelar(id);
   }

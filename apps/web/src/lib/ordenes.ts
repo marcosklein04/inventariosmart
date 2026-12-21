@@ -5,6 +5,7 @@ import type {
   OrdenCompra,
   OrdenCreate,
   OrdenPatch,
+  RecepcionOrden,
   SugerenciaOrdenes,
 } from '@inventariosmart/shared';
 import { ETIQUETA_ESTADO_ORDEN } from '@inventariosmart/shared';
@@ -12,6 +13,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { ALERTAS_KEY } from './alertas';
 import { api, desenvolver } from './api';
 import { DASHBOARD_KEY } from './dashboard';
+import { useInvalidarStock } from './movimientos';
 
 export const ORDENES_KEY = ['ordenes'] as const;
 
@@ -125,10 +127,25 @@ export function useCancelarOrden() {
   });
 }
 
+/** Registra lo que llegó: suma stock, así que también refresca productos y movimientos. */
+export function useRecibirOrden() {
+  const invalidarOrdenes = useInvalidarOrdenes();
+  const invalidarStock = useInvalidarStock();
+  return useMutation({
+    mutationFn: async ({ id, ...body }: RecepcionOrden & { id: string }): Promise<OrdenCompra> =>
+      desenvolver(
+        await api.POST('/api/v1/purchase-orders/{id}/receive', { params: { path: { id } }, body }),
+      ),
+    // También si falla: con un 409 la orden que se ve quedó vieja.
+    onSettled: () => void Promise.all([invalidarOrdenes(), invalidarStock()]),
+  });
+}
+
 export const CLASE_ESTADO_ORDEN: Record<EstadoOrden, string> = {
   BORRADOR: 'bg-fill text-t2',
   CONFIRMADA: 'bg-brand/15 text-brand-3',
   ENVIADA: 'bg-ok/15 text-ok',
+  RECIBIDA: 'bg-ok/15 text-ok',
   CANCELADA: 'bg-crit/15 text-crit',
 };
 

@@ -83,6 +83,9 @@ export async function crearAppDePrueba(
       });
       const comercios = [...new Set(usuarios.map((u) => u.comercioId))];
       // Tablas de negocio primero (FK a comercio), después usuarios y comercios.
+      await owner.tiendaNubePedido.deleteMany({ where: { comercioId: { in: comercios } } });
+      await owner.tiendaNubeVariante.deleteMany({ where: { comercioId: { in: comercios } } });
+      await owner.tiendaNube.deleteMany({ where: { comercioId: { in: comercios } } });
       await owner.cambioPlan.deleteMany({ where: { comercioId: { in: comercios } } });
       await owner.mensajeAsistente.deleteMany({ where: { comercioId: { in: comercios } } });
       await owner.conversacion.deleteMany({ where: { comercioId: { in: comercios } } });

@@ -16,6 +16,16 @@ export const ETIQUETA_TIPO: Record<TipoMovimiento, string> = {
   AJUSTE: 'Ajuste',
 };
 
+/** Canal por el que entró (CP-10.11). */
+export const CANALES_VENTA = ['LOCAL', 'TIENDANUBE'] as const;
+export const CanalVentaSchema = z.enum(CANALES_VENTA);
+export type CanalVenta = z.infer<typeof CanalVentaSchema>;
+
+export const ETIQUETA_CANAL_VENTA: Record<CanalVenta, string> = {
+  LOCAL: 'Local',
+  TIENDANUBE: 'Tienda Nube',
+};
+
 /**
  * Motivos. `STOCK_INICIAL` y `ANULACION` los pone el sistema; el resto los elige
  * la persona según el tipo (ver `MOTIVOS_POR_TIPO`).
@@ -137,6 +147,20 @@ export const MovimientoCreateSchema = z.discriminatedUnion(
 );
 export type MovimientoCreate = z.infer<typeof MovimientoCreateSchema>;
 
+/** Cuerpo de POST /api/v1/movements/sale: varios productos en una sola venta (CP-10.12). */
+export const VentaCreateSchema = z.object({
+  items: z
+    .array(z.object({ productoId: base.productoId, cantidad: cantidadPositiva }))
+    .min(1, 'Agregá al menos un producto.')
+    .max(100, 'Una venta puede tener hasta 100 productos.')
+    .refine((items) => new Set(items.map((i) => i.productoId)).size === items.length, {
+      message: 'Hay un producto repetido en la venta.',
+    }),
+  fecha: base.fecha,
+  observacion: base.observacion,
+});
+export type VentaCreate = z.infer<typeof VentaCreateSchema>;
+
 /** Cuerpo de POST /api/v1/movements/:id/anular. */
 export const AnulacionSchema = z.object({ observacion: ObservacionSchema });
 export type Anulacion = z.infer<typeof AnulacionSchema>;
@@ -156,6 +180,7 @@ export const MovimientoSchema = z.object({
   estadoStock: EstadoStockSchema,
   /** Precio de venta vigente al momento de la VENTA (con IVA); null en otros tipos. */
   precioUnitario: z.string().nullable(),
+  canal: CanalVentaSchema,
   motivo: MotivoMovimientoSchema.nullable(),
   observacion: z.string().nullable(),
   /** Fecha del hecho (puede ser anterior a `creadoEn`). */
@@ -167,6 +192,10 @@ export const MovimientoSchema = z.object({
   creadoEn: z.string(),
 });
 export type Movimiento = z.infer<typeof MovimientoSchema>;
+
+/** Los movimientos que quedaron, en el orden de los productos, y el total con IVA. */
+export const VentaSchema = z.object({ items: z.array(MovimientoSchema), total: z.string() });
+export type Venta = z.infer<typeof VentaSchema>;
 
 export const ListaMovimientosSchema = listaPaginadaSchema(MovimientoSchema);
 export type ListaMovimientos = z.infer<typeof ListaMovimientosSchema>;

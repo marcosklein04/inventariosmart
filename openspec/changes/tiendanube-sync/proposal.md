@@ -6,7 +6,7 @@ Esta change conecta la tienda para que las ventas online descuenten stock acá y
 
 Historia propuesta: **HU-20 "Mi stock en Tienda Nube"** (RF-21), posterior a las 19 HU de las Fases 1 a 3. Los números quedan sujetos a que se registren en el backlog.
 
-**Estado: propuesta, sin implementar.** Necesita la app creada en el portal de socios de Tienda Nube (ver Impact).
+**Estado: implementada el 21/12/2026 y probada contra un servidor simulado; falta probarla con una tienda real.** Para usarla necesita la app creada en el portal de socios de Tienda Nube (ver Impact).
 
 ## What Changes
 

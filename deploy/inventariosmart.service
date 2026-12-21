@@ -1,0 +1,19 @@
+# /etc/systemd/system/inventariosmart.service. La configuración sale de apps/api/.env.
+[Unit]
+Description=API de InventarioSmart
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=inventario
+WorkingDirectory=/opt/inventariosmart/apps/api
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3000
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

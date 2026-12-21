@@ -85,6 +85,12 @@ pnpm dev
   y sin ventas en el período, ordenados por capital parado = stock × costo vigente, con totales y el porcentaje sobre
   el stock valorizado). Se calcula al consultar por fecha de venta (RN-15, ADR 0021). `GET /dashboard` suma el bloque
   `stockParado` con el criterio de 90 días.
+  Rutas de HU-20 (plan PRO, sólo el dueño), en `/integrations/tiendanube`: `GET` (conexión, vínculos, diferencias de
+  stock y pedidos para revisar), `POST /connect`, `/callback`, `/sync`, `/stock` y `/orders/:id/register`, y `DELETE`
+  (sin exigir plan). Los pedidos pagados entran como ventas con canal `TIENDANUBE` y el stock se manda en valor
+  absoluto (ADR 0028). Sin `TIENDANUBE_APP_ID`, `TIENDANUBE_CLIENT_SECRET` y `TIENDANUBE_TOKEN_KEY` contesta 503.
+  `POST /movements/sale` registra una venta de varios productos, entera o nada, y `POST /purchase-orders/:id/receive`
+  lo que llegó de una orden.
   Rutas de HU-16 (plan PRO): `POST /purchase-orders/:id/confirm` acepta `{ canal? }` (`EMAIL` o `WHATSAPP`; sin
   indicarlo, el que corresponde al proveedor) y `POST /purchase-orders/:id/mark-sent` marca como enviada una orden
   confirmada. Por WhatsApp la orden queda `CONFIRMADA` con `whatsappUrl`, un enlace `wa.me` con el mensaje redactado
@@ -123,7 +129,7 @@ pnpm dev
   "Más" con alertas, falta de stock, stock parado, órdenes de compra con WhatsApp y asistente según rol y plan; tema
   Sistema, Claro u Oscuro. Pestañas según rol (DUENIO: Inicio · Inventario · Movimiento · Más; EMPLEADO: Inventario ·
   Movimiento · Más; CONTADOR: Inicio · Más). Contra la API publicada: `flutter run --dart-define=API_URL=https://inventariosmart-api.onrender.com`.
-  APK de demo: `flutter build apk --release --dart-define=API_URL=https://inventariosmart-api.onrender.com --dart-define=WEB_HOST=<dominio-web>`
+  APK de demo: `flutter build apk --release --dart-define=API_URL=https://inventario.softstudio.com.ar`
   (queda en `apps/mobile/build/app/outputs/flutter-apk/app-release.apk`, ignorado por git).
   Google en Android exige registrar la huella SHA-1 en Firebase → Configuración del proyecto → app Android
   (`cd apps/mobile/android && ./gradlew signingReport` muestra la de depuración) y volver a descargar `google-services.json`;
@@ -170,7 +176,7 @@ Documentos de la cátedra (fuente de lo que se sube a la carpeta de Drive del pr
 
 ## Despliegue
 
-- **API:** Render (plan Free, Docker) desde `render.yaml`. Cada push a `main` redespliega y corre `prisma migrate deploy`.
-- **Web:** archivos estáticos (`apps/web/dist`) servidos desde un VPS propio.
-- **Base:** Neon (rama `production` para la API, rama `dev` para previews y CI).
+- **API anterior:** Render (plan Free, Docker) desde `render.yaml`. Cada push a `main` redespliega y corre `prisma migrate deploy`.
+- **VPS:** nginx, la API como servicio de systemd, PostgreSQL y respaldo diario, sin Docker (`deploy/`), en `https://inventario.softstudio.com.ar`. Pasos en `docs/runbooks/deploy.md`.
+- **Base anterior:** Neon (rama `production` para la API, rama `dev` para previews y CI).
 - **Verificación:** no hay CI; antes de publicar, correr a mano `pnpm lint`, `pnpm typecheck`, `pnpm test`, los e2e y `pnpm build`, y en `apps/mobile`, `flutter analyze` y `flutter test`.

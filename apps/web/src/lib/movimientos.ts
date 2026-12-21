@@ -3,6 +3,8 @@ import type {
   Movimiento,
   MovimientoCreate,
   TipoMovimiento,
+  Venta,
+  VentaCreate,
 } from '@inventariosmart/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
@@ -57,7 +59,7 @@ export function useMovimiento(id: string | undefined) {
 }
 
 /** Un movimiento cambia el stock: se refrescan movimientos y productos. */
-function useInvalidarStock() {
+export function useInvalidarStock() {
   const qc = useQueryClient();
   return () =>
     Promise.all([
@@ -81,19 +83,14 @@ function nuevaClave(): string {
  * La clave se renueva cuando el registro fue exitoso o cuando cambian los datos: con la misma
  * clave la API devolvería el movimiento anterior y el corregido se perdería (igual que en mobile).
  */
-export function useRegistrarMovimiento() {
+function useRegistro<B, R>(enviar: (body: B, clave: string) => Promise<R>) {
   const invalidar = useInvalidarStock();
   const intento = useRef<{ clave: string; datos: string } | null>(null);
   return useMutation({
-    mutationFn: async (body: MovimientoCreate): Promise<Movimiento> => {
+    mutationFn: (body: B): Promise<R> => {
       const datos = JSON.stringify(body);
       if (intento.current?.datos !== datos) intento.current = { clave: nuevaClave(), datos };
-      return desenvolver(
-        await api.POST('/api/v1/movements', {
-          body,
-          params: { header: { 'Idempotency-Key': intento.current.clave } },
-        }),
-      );
+      return enviar(body, intento.current.clave);
     },
     onSuccess: () => {
       intento.current = null;
@@ -101,6 +98,27 @@ export function useRegistrarMovimiento() {
     },
   });
 }
+
+export const useRegistrarMovimiento = () =>
+  useRegistro(async (body: MovimientoCreate, clave): Promise<Movimiento> =>
+    desenvolver(
+      await api.POST('/api/v1/movements', {
+        body,
+        params: { header: { 'Idempotency-Key': clave } },
+      }),
+    ),
+  );
+
+/** Venta de varios productos: se registran todos o ninguno (CP-10.12). */
+export const useRegistrarVenta = () =>
+  useRegistro(async (body: VentaCreate, clave): Promise<Venta> =>
+    desenvolver(
+      await api.POST('/api/v1/movements/sale', {
+        body,
+        params: { header: { 'Idempotency-Key': clave } },
+      }),
+    ),
+  );
 
 export function useAnularMovimiento() {
   const invalidar = useInvalidarStock();

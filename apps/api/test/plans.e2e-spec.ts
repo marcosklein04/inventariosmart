@@ -21,6 +21,7 @@ const RUTA: Record<ClaveFuncionalidad, string | null> = {
   remarcacion: '/api/v1/repricing/batches',
   comparador: '/api/v1/supplier-comparison',
   asistente: '/api/v1/assistant/conversations',
+  tiendaNube: '/api/v1/integrations/tiendanube',
 };
 
 interface Detalle {
@@ -122,7 +123,7 @@ describe('subscription-plans: gestión de plan (e2e)', () => {
           expect(r.body.details.planMinimo).toBe(f.planMinimo);
         }
       }
-      expect(detalle.funcionalidades.filter((f) => !f.incluida)).toHaveLength(9);
+      expect(detalle.funcionalidades.filter((f) => !f.incluida)).toHaveLength(10);
     }, 120_000);
 
     it('CP-14.2b y CP-14.4 el plan FREE en el límite', async () => {

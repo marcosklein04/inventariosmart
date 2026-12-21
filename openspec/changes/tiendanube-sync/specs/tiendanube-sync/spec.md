@@ -13,6 +13,11 @@ El sistema SHALL permitir al DUENIO de un comercio PRO o superior conectar una t
 - **WHEN** la web la envía
 - **THEN** la API responde 400 `VALIDACION` y no conecta nada
 
+#### Scenario: CP-20.1d Tienda de otro comercio
+- **GIVEN** una tienda conectada al comercio A
+- **WHEN** el DUENIO del comercio B intenta conectarla
+- **THEN** la API responde 409 `CONFLICTO` y nada cambia en A
+
 #### Scenario: CP-20.1c Roles y plan
 - **GIVEN** un EMPLEADO, un CONTADOR y un DUENIO con plan FREE
 - **WHEN** intentan conectar una tienda
@@ -51,8 +56,23 @@ El sistema SHALL registrar cada pedido pagado como ventas del canal Tienda Nube 
 
 #### Scenario: CP-20.3e Avisos perdidos
 - **GIVEN** pedidos pagados mientras la API no respondía
-- **WHEN** el DUENIO abre la web o toca "Sincronizar ahora"
+- **WHEN** corre la sincronización de cada 10 minutos o el DUENIO toca "Sincronizar ahora"
 - **THEN** se registran sin duplicar los que ya estaban
+
+#### Scenario: CP-20.3f Descuento del pedido
+- **GIVEN** un pedido de $ 4.000 con $ 400 de descuento
+- **WHEN** se registra
+- **THEN** cada venta lleva su precio con el 10 % menos
+
+#### Scenario: CP-20.3g Pedido editado
+- **GIVEN** un pedido registrado de 1 unidad
+- **WHEN** se edita a 3 en la tienda
+- **THEN** la venta anterior queda anulada, hay una de 3 y el stock coincide
+
+#### Scenario: CP-20.3h Pedidos anteriores a la conexión
+- **GIVEN** un pedido pagado antes de conectar la tienda
+- **WHEN** llega un aviso de ese pedido
+- **THEN** no se registra ninguna venta
 
 ### Requirement: Anulación desde pedidos cancelados
 El sistema SHALL anular las ventas de un pedido cancelado con ajustes inversos (RN-07).
@@ -68,7 +88,7 @@ El sistema SHALL anular las ventas de un pedido cancelado con ajustes inversos (
 - **THEN** no se registra ninguna venta
 
 ### Requirement: Stock hacia la tienda
-El sistema SHALL enviar a la variante vinculada el stock resultante de cada movimiento, sin demorar ni impedir su registro si la tienda no responde, y SHALL corregir las diferencias en la sincronización siguiente.
+El sistema SHALL enviar a la variante vinculada el stock resultante de cada movimiento, menos lo pedido online que todavía no es una venta, sólo después de que el DUENIO lo active viendo las diferencias, sin demorar ni impedir su registro si la tienda no responde, y SHALL corregir las diferencias en la sincronización siguiente.
 
 #### Scenario: CP-20.5 Venta en el mostrador
 - **GIVEN** `FA-220` vinculado con stock 8
@@ -79,6 +99,11 @@ El sistema SHALL enviar a la variante vinculada el stock resultante de cada movi
 - **GIVEN** Tienda Nube sin responder
 - **WHEN** se registra una venta en el local
 - **THEN** la venta queda registrada, y la sincronización siguiente actualiza la variante
+
+#### Scenario: CP-20.5c Activación
+- **GIVEN** una tienda recién conectada, con un stock distinto al local
+- **WHEN** el DUENIO todavía no activó el envío
+- **THEN** ve las diferencias y la tienda no cambia; al activarlo, queda con el stock local
 
 ### Requirement: Avisos auténticos, aislamiento y privacidad
 El sistema SHALL aceptar avisos sólo con firma válida, SHALL aplicarlos únicamente al comercio dueño de la tienda (RNF-10) y SHALL NOT guardar datos de los compradores.
@@ -95,3 +120,8 @@ El sistema SHALL aceptar avisos sólo con firma válida, SHALL aplicarlos única
 #### Scenario: CP-20.6c Desinstalación
 - **WHEN** la tienda desinstala la app o pide borrar sus datos
 - **THEN** se eliminan la credencial y los vínculos, y las ventas ya registradas se conservan
+
+#### Scenario: CP-20.6d Conexión rechazada
+- **GIVEN** una tienda que revocó el acceso
+- **WHEN** se sincroniza
+- **THEN** la API responde 409, la web pide volver a conectar, y al hacerlo se registran los pedidos pagados mientras tanto

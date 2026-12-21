@@ -9,6 +9,7 @@ const etiquetaEstadoOrden = {
   'BORRADOR': 'Borrador',
   'CONFIRMADA': 'Confirmada',
   'ENVIADA': 'Enviada',
+  'RECIBIDA': 'Recibida',
   'CANCELADA': 'Cancelada',
 };
 
@@ -17,6 +18,7 @@ const etiquetaFiltroOrden = {
   'BORRADOR': 'Borradores',
   'CONFIRMADA': 'Confirmadas',
   'ENVIADA': 'Enviadas',
+  'RECIBIDA': 'Recibidas',
   'CANCELADA': 'Canceladas',
 };
 
@@ -79,6 +81,7 @@ String fraseEnviada({required String? canal, required String? enviadaA, required
 String fraseEstado(OrdenCompra o) => switch (o.estado) {
       'ENVIADA' => fraseEnviada(canal: o.canal, enviadaA: o.enviadaA, fecha: formatoFecha(o.enviadaEn ?? o.creadoEn)),
       'CONFIRMADA' => 'Confirmada el ${formatoFecha(o.confirmadaEn ?? o.creadoEn)} por ${o.confirmadaPor ?? 'el dueño'}.',
+      'RECIBIDA' => 'Mercadería recibida: ya está en el stock.',
       'CANCELADA' => 'Cancelada el ${formatoFecha(o.canceladaEn ?? o.creadoEn)}.',
       _ => 'Borrador creado el ${formatoFecha(o.creadoEn)}. Nada se envía hasta que confirmes.',
     };

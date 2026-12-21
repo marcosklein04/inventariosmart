@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { LogMailer, Mailer } from '../src/alerts/mailer';
-import { type AppDePrueba, conCargaExclusiva, crearAppDePrueba, persona } from './helpers';
+import {
+  type AppDePrueba,
+  comoPropietaria,
+  conCargaExclusiva,
+  crearAppDePrueba,
+  persona,
+} from './helpers';
 
 const DIA = 24 * 60 * 60 * 1000;
 const haceDias = (n: number) => new Date(Date.now() - n * DIA).toISOString();
@@ -251,6 +257,32 @@ describe('restock-alerts: alertas predictivas de reposición (e2e)', () => {
     const rec = await recalcular().expect(200);
     expect(rec.body.creadas).toBe(0);
     expect(await alertaDe(filtroId, 'estado=ACTIVA')).toHaveLength(0);
+  });
+
+  it('CP-06.5f vencido el plazo de entrega sin ingreso, se vuelve a alertar', async () => {
+    const id = await crearProducto({ codigo: 'VENC-1', nombre: 'Vencido', stockInicial: 31 });
+    await movimiento({ tipo: 'VENTA', productoId: id, cantidad: 30, fecha: haceDias(3) }).expect(
+      201,
+    );
+    await recalcular().expect(200);
+    const [a] = await alertaDe(id, 'estado=ACTIVA');
+    await accion(a.id, 'ATENDER').expect(200);
+    // El último ingreso (stock inicial) tiene que ser anterior a la atención: se corren los dos.
+    const atrasar = (dias: number) =>
+      comoPropietaria((tx) =>
+        Promise.all([
+          tx.$executeRaw`UPDATE movimiento SET creado_en = now() - interval '30 days' WHERE producto_id = ${id}::uuid`,
+          tx.$executeRaw`UPDATE alerta SET atendida_en = now() - make_interval(days => ${dias}::int) WHERE id = ${a.id}::uuid`,
+        ]),
+      );
+    await atrasar(6);
+    await recalcular().expect(200);
+    expect(await alertaDe(id, 'estado=ACTIVA')).toHaveLength(0);
+    await atrasar(8);
+    await recalcular().expect(200);
+    const nuevas = await alertaDe(id, 'estado=ACTIVA');
+    expect(nuevas).toHaveLength(1);
+    await accion(nuevas[0].id, 'ATENDER').expect(200);
   });
 
   it('CP-06.5c un ingreso posterior a la atención habilita una alerta nueva', async () => {

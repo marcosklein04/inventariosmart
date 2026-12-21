@@ -22,6 +22,9 @@ export const TENANT_MODELS = new Set<string>([
   'Conversacion',
   'MensajeAsistente',
   'CambioPlan',
+  'TiendaNube',
+  'TiendaNubeVariante',
+  'TiendaNubePedido',
 ]);
 
 /** Operaciones que aceptan `where`. */

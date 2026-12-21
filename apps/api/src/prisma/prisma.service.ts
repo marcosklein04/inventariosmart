@@ -27,7 +27,9 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
       connectionString: config.get('DATABASE_URL', { infer: true }),
       max: 20,
     });
-    this.raw = new PrismaClient({ adapter });
+    // El panel abre varias transacciones a la vez: con la espera por defecto (2 s), un servidor
+    // cargado respondía 500.
+    this.raw = new PrismaClient({ adapter, transactionOptions: { maxWait: 15_000 } });
     this.tenant = crearClienteTenant(this.raw);
   }
 

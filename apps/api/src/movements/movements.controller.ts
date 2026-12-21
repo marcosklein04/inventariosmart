@@ -36,6 +36,9 @@ import {
   type MovimientosQuery,
   MovimientosQuerySchema,
   TIPOS_MOVIMIENTO,
+  type Venta,
+  type VentaCreate,
+  VentaCreateSchema,
 } from '@inventariosmart/shared';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ApiErrorDto } from '../common/dto/api-error.dto';
@@ -46,10 +49,22 @@ import {
   ListaMovimientosDto,
   MovimientoCreateBodyDto,
   MovimientoDto,
+  VentaCreateBodyDto,
+  VentaDto,
 } from './movements.dto';
 import { MovementsService } from './movements.service';
 
 const CLAVE_IDEMPOTENCIA_MAX = 64;
+
+function leerClave(clave: string | undefined, max: number): string | undefined {
+  const limpia = clave?.trim() || undefined;
+  if (limpia && limpia.length > max) {
+    throw validacion('La cabecera Idempotency-Key no es válida.', {
+      'Idempotency-Key': `Debe tener hasta ${max} caracteres.`,
+    });
+  }
+  return limpia;
+}
 
 @ApiTags('movimientos')
 @ApiBearerAuth()
@@ -130,15 +145,43 @@ export class MovementsController {
     @Headers('idempotency-key') clave: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<Movimiento> {
-    const claveLimpia = clave?.trim() || undefined;
-    if (claveLimpia && claveLimpia.length > CLAVE_IDEMPOTENCIA_MAX) {
-      throw validacion('La cabecera Idempotency-Key no es válida.', {
-        'Idempotency-Key': `Debe tener hasta ${CLAVE_IDEMPOTENCIA_MAX} caracteres.`,
-      });
-    }
-    const { movimiento, creado } = await this.movements.registrar(body, claveLimpia);
+    const { movimiento, creado } = await this.movements.registrar(
+      body,
+      leerClave(clave, CLAVE_IDEMPOTENCIA_MAX),
+    );
     res.status(creado ? HttpStatus.CREATED : HttpStatus.OK);
     return movimiento;
+  }
+
+  @Post('sale')
+  @Roles('DUENIO', 'EMPLEADO')
+  @ApiOperation({
+    summary: 'Registrar una venta de varios productos',
+    description: 'Crea una VENTA por producto, al precio de lista. Se registran todas o ninguna.',
+  })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: false,
+    description: 'Hasta 60 caracteres. Repetirla devuelve la venta original con 200.',
+  })
+  @ApiBody({ type: VentaCreateBodyDto })
+  @ApiCreatedResponse({ type: VentaDto })
+  @ApiOkResponse({ type: VentaDto, description: 'La clave ya se había usado' })
+  @ApiBadRequestResponse({ type: ApiErrorDto })
+  @ApiNotFoundResponse({ type: ApiErrorDto })
+  @ApiConflictResponse({ type: ApiErrorDto, description: 'Falta stock de algún producto' })
+  async vender(
+    @Body(new ZodValidationPipe(VentaCreateSchema)) body: VentaCreate,
+    @Headers('idempotency-key') clave: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Venta> {
+    // Cada producto suma su posición a la clave: ":0" a ":99".
+    const { venta, creado } = await this.movements.vender(
+      body,
+      leerClave(clave, CLAVE_IDEMPOTENCIA_MAX - 4),
+    );
+    res.status(creado ? HttpStatus.CREATED : HttpStatus.OK);
+    return venta;
   }
 
   @Post(':id/anular')

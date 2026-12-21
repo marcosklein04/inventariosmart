@@ -30,6 +30,7 @@ import { DeadStockModule } from './dead-stock/dead-stock.module';
 import { StockoutsModule } from './stockouts/stockouts.module';
 import { SupplierComparisonModule } from './supplier-comparison/supplier-comparison.module';
 import { SuppliersModule } from './suppliers/suppliers.module';
+import { TiendaNubeModule } from './tiendanube/tiendanube.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -76,6 +77,7 @@ import { UsersModule } from './users/users.module';
     PlansModule,
     StockoutsModule,
     DeadStockModule,
+    TiendaNubeModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ApiExceptionFilter },

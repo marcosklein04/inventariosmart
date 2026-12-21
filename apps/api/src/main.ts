@@ -16,7 +16,8 @@ async function bootstrap(): Promise<void> {
   });
 
   const port = config.get('PORT', { infer: true });
-  await app.listen(port);
+  const host = config.get('HOST', { infer: true });
+  await (host ? app.listen(port, host) : app.listen(port));
   app.get(Logger).log(`API escuchando en http://localhost:${port}/api/v1 · docs en /docs`);
 }
 

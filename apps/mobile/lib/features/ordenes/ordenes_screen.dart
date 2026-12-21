@@ -71,7 +71,7 @@ class OrdenesScreen extends ConsumerWidget {
 Color colorEstado(Tokens k, String estado) => switch (estado) {
       'BORRADOR' => k.t3,
       'CONFIRMADA' => k.warn,
-      'ENVIADA' => k.ok,
+      'ENVIADA' || 'RECIBIDA' => k.ok,
       _ => k.crit,
     };
 

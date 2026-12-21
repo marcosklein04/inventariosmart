@@ -60,10 +60,22 @@ export class UsersService {
 
   /** Cambio de rol o de estado (CP-11.3c), sin dejar al comercio sin dueño (CP-11.3d). */
   async actualizar(id: string, patch: UsuarioPatch): Promise<Usuario> {
-    const { comercioId } = TenantContext.requerido();
+    const { comercioId, plan } = TenantContext.requerido();
     return this.prisma.transaccionTenant(async (tx) => {
       const objetivo = await tx.usuario.findFirst({ where: { id, comercioId } });
       if (!objetivo) throw noEncontrado('No encontramos ese usuario en tu comercio.');
+
+      // Reactivar cuenta contra el límite del plan, igual que invitar (CP-11.7c).
+      const limite = LIMITES_PLAN[plan].usuarios;
+      if (patch.activo === true && !objetivo.activo && limite !== null) {
+        const activos = await tx.usuario.count({ where: { comercioId, activo: true } });
+        if (activos >= limite) {
+          throw planRequerido(
+            'PRO',
+            `El plan ${plan} admite ${limite} usuario. Pasá al plan PRO para reactivar a tu equipo.`,
+          );
+        }
+      }
 
       const dejaDeSerDuenioActivo =
         objetivo.rol === 'DUENIO' &&

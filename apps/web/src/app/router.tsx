@@ -5,6 +5,7 @@ import { AuthGate } from '@/features/auth/AuthGate';
 import { OnboardingPage } from '@/features/auth/OnboardingPage';
 import { RequireRole } from '@/features/auth/RequireRole';
 import { ComercioPage } from '@/features/config/ComercioPage';
+import { IntegracionesPage } from '@/features/config/IntegracionesPage';
 import { PlanPage } from '@/features/config/PlanPage';
 import { GastoFormPage } from '@/features/gastos/GastoFormPage';
 import { GastosPage } from '@/features/gastos/GastosPage';
@@ -14,6 +15,7 @@ import { ImportarProductosPage } from '@/features/importacion/ImportarProductosP
 import { InflacionPage } from '@/features/inflacion/InflacionPage';
 import { MovimientoFormPage } from '@/features/movimientos/MovimientoFormPage';
 import { MovimientosPage } from '@/features/movimientos/MovimientosPage';
+import { VentaPage } from '@/features/movimientos/VentaPage';
 import { OrdenPage } from '@/features/ordenes/OrdenPage';
 import { OrdenesPage } from '@/features/ordenes/OrdenesPage';
 import { SugerenciaPage } from '@/features/ordenes/SugerenciaPage';
@@ -34,6 +36,7 @@ import { QuiebresPage } from '@/features/quiebres/QuiebresPage';
 import { StockParadoPage } from '@/features/stock-parado/StockParadoPage';
 import { CargaPublica, LoginPublico, RegistroPublico } from '@/features/publico/carga';
 import { AppShell } from './AppShell';
+import { NoEncontrada } from './NoEncontrada';
 
 export const router = createBrowserRouter([
   {
@@ -85,6 +88,7 @@ export const router = createBrowserRouter([
             children: [
               { path: '/productos', element: <ProductosPage /> },
               { path: '/movimientos/nuevo', element: <MovimientoFormPage /> },
+              { path: '/movimientos/venta', element: <VentaPage /> },
             ],
           },
           {
@@ -108,10 +112,12 @@ export const router = createBrowserRouter([
               { path: '/asistente', element: <AsistentePage /> },
               { path: '/configuracion/usuarios', element: <UsuariosPage /> },
               { path: '/configuracion/comercio', element: <ComercioPage /> },
+              { path: '/configuracion/integraciones', element: <IntegracionesPage /> },
             ],
           },
         ],
       },
     ],
   },
+  { path: '*', element: <NoEncontrada /> },
 ]);

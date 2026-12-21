@@ -7,7 +7,13 @@ import { CanalEnvioSchema, CanalProveedorSchema } from './whatsapp';
 // Órdenes de compra en modo copiloto — HU-07 (RF-07, RN-06)
 // ---------------------------------------------------------------------------
 
-export const ESTADOS_ORDEN = ['BORRADOR', 'CONFIRMADA', 'ENVIADA', 'CANCELADA'] as const;
+export const ESTADOS_ORDEN = [
+  'BORRADOR',
+  'CONFIRMADA',
+  'ENVIADA',
+  'RECIBIDA',
+  'CANCELADA',
+] as const;
 export const EstadoOrdenSchema = z.enum(ESTADOS_ORDEN);
 export type EstadoOrden = z.infer<typeof EstadoOrdenSchema>;
 
@@ -15,6 +21,7 @@ export const ETIQUETA_ESTADO_ORDEN: Record<EstadoOrden, string> = {
   BORRADOR: 'Borrador',
   CONFIRMADA: 'Confirmada',
   ENVIADA: 'Enviada',
+  RECIBIDA: 'Recibida',
   CANCELADA: 'Cancelada',
 };
 
@@ -185,6 +192,8 @@ export const ItemOrdenSchema = z.object({
   producto: ProductoOrdenSchema,
   alertaId: z.uuid().nullable(),
   cantidad: z.number().int(),
+  /** Suma de las entregas registradas. */
+  cantidadRecibida: z.number().int(),
   /** Costo al momento de armar la orden; null si no había ninguno. */
   costoUnitarioNeto: z.string().nullable(),
   subtotal: z.string().nullable(),
@@ -214,6 +223,7 @@ export const OrdenCompraSchema = z.object({
   confirmadaEn: z.string().nullable(),
   enviadaEn: z.string().nullable(),
   enviadaA: z.string().nullable(),
+  recibidaEn: z.string().nullable(),
   canceladaEn: z.string().nullable(),
   creadoEn: z.string(),
   actualizadoEn: z.string(),
@@ -315,3 +325,35 @@ export const ConfirmarOrdenSchema = z
   })
   .default({});
 export type ConfirmarOrden = z.infer<typeof ConfirmarOrdenSchema>;
+
+/** Cuerpo de POST /api/v1/purchase-orders/:id/receive: lo que llegó en esta entrega. */
+export const RecepcionOrdenSchema = z
+  .object({
+    /** `actualizadoEn` de la orden que se está viendo: evita registrar dos veces la misma entrega. */
+    actualizadoEn: z.iso.datetime('Volvé a abrir la orden.'),
+    items: z
+      .array(
+        z.object({
+          productoId: z.uuid('Elegí un producto.'),
+          cantidad: z
+            .number('La cantidad debe ser un número entero.')
+            .int('La cantidad debe ser un número entero.')
+            .min(0, 'La cantidad no puede ser negativa.')
+            .max(1_000_000, 'La cantidad no puede superar 1.000.000.'),
+        }),
+      )
+      .max(200, 'Una orden no puede tener más de 200 productos.')
+      .refine(
+        (items) => new Set(items.map((i) => i.productoId)).size === items.length,
+        'Hay productos repetidos.',
+      ),
+    /** Pasa el costo de la orden al costo de reposición de los productos recibidos. */
+    actualizarCostos: z.boolean().default(false),
+    /** Lo que falta no va a llegar: la orden queda RECIBIDA igual. */
+    cerrar: z.boolean().default(false),
+  })
+  .refine((v) => v.cerrar || v.items.some((i) => i.cantidad > 0), {
+    path: ['items'],
+    message: 'Indicá cuánto llegó de al menos un producto.',
+  });
+export type RecepcionOrden = z.infer<typeof RecepcionOrdenSchema>;

@@ -42,7 +42,8 @@ y la trazabilidad HU → spec → CP sea directa. Formato: kebab-case, plano (si
 | (sin spec, web UI)      | —     | RNF-01, RNF-08 | 2  | 33 · `landing-3d` (16/10/2026, skip_specs; escenas 3D con three.js en la portada y "Hecho para Argentina") |
 | (sin spec, infraestructura) | — | RNF-09         | —  | 34 · `database-backups` (05/11/2026, skip_specs; respaldo diario cifrado en GitHub Actions, verificado al restaurar, y runbook de recuperación) |
 | `excel-export`              | —  | —              | CP-EX.1 a CP-EX.4 | 35 · sin change (21/12/2026; descarga en .xlsx del inventario, los movimientos y la rentabilidad) |
-| `tiendanube-sync`           | HU-20 (propuesta) | RF-21 (propuesto) | CP-20.x | propuesta, sin implementar |
+| `tiendanube-sync`           | HU-20 (propuesta) | RF-21 (propuesto) | CP-20.x | 36 · `tiendanube-sync` (21/12/2026; implementada, falta la prueba con una tienda real; suma el canal a `stock-movements`) |
+| `purchase-orders`, `stock-movements`, `restock-alerts`, `user-roles` | HU-06, HU-07, HU-10, HU-11 | — | CP-07.7, CP-10.12, CP-06.5f, CP-11.7c | 37 · sin change (21/12/2026; recepción de órdenes, venta de varios productos y arreglos) |
 
 ## Reglas de uso
 

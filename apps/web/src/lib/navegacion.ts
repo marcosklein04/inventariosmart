@@ -24,6 +24,7 @@ export type IconoNav =
   | 'asistente'
   | 'usuarios'
   | 'comercio'
+  | 'integraciones'
   | 'plan';
 
 export interface ItemNav {
@@ -59,6 +60,11 @@ const ITEM = {
   asistente: { to: '/asistente', etiqueta: 'Asistente', icono: 'asistente' },
   usuarios: { to: '/configuracion/usuarios', etiqueta: 'Usuarios', icono: 'usuarios' },
   comercio: { to: '/configuracion/comercio', etiqueta: 'Comercio', icono: 'comercio' },
+  integraciones: {
+    to: '/configuracion/integraciones',
+    etiqueta: 'Integraciones',
+    icono: 'integraciones',
+  },
   plan: { to: RUTA_PLAN, etiqueta: 'Plan', icono: 'plan' },
 } as const satisfies Record<IconoNav, ItemNav>;
 
@@ -102,7 +108,12 @@ export function seccionesDeNavegacion({ rol, plan }: { rol: Rol; plan: Plan }): 
     {
       clave: 'cuenta',
       titulo: 'Cuenta',
-      items: [...si(duenio, ITEM.usuarios), ...si(duenio, ITEM.comercio), ITEM.plan],
+      items: [
+        ...si(duenio, ITEM.usuarios),
+        ...si(duenio, ITEM.comercio),
+        ...si(duenio && pro, ITEM.integraciones),
+        ITEM.plan,
+      ],
     },
   ];
   return secciones.filter((s) => s.items.length > 0);

@@ -22,6 +22,7 @@ describe('movements.service (unitario)', () => {
       efectoStock: -2,
       stockResultante: 9,
       precioUnitario: '3900',
+      canal: 'LOCAL' as const,
       motivo: null,
       observacion: null,
       fecha: new Date('2026-09-22T12:00:00Z'),

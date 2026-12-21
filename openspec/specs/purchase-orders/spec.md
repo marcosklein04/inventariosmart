@@ -24,7 +24,7 @@ El sistema SHALL sugerir al DUENIO órdenes de compra a partir de las alertas de
 - **THEN** la primera respuesta lista al producto sin proveedor en `sinProveedor` y ningún grupo incluye a los otros tres; la segunda suma el producto `PROXIMA` al grupo de su proveedor y sigue excluyendo los pospuestos y atendidos
 
 ### Requirement: Borrador de orden editable
-El sistema SHALL permitir al DUENIO crear una orden en estado `BORRADOR` para un proveedor activo con uno o más ítems (producto activo del comercio, cantidad entera mayor a cero, alerta de origen opcional), asignándole un número correlativo único por comercio con formato `OC-0001`, y SHALL guardar por ítem el costo unitario neto vigente de ese proveedor al momento de crearla (o el costo de reposición del producto, o nulo). Mientras esté en `BORRADOR`, el DUENIO SHALL poder cambiar el proveedor, agregar, quitar o modificar ítems y cantidades, y editar notas; el total neto SHALL recalcularse. Una orden `CONFIRMADA`, `ENVIADA` o `CANCELADA` SHALL rechazar modificaciones (HU-07 criterio 4).
+El sistema SHALL permitir al DUENIO crear una orden en estado `BORRADOR` para un proveedor activo con uno o más ítems (producto activo del comercio, cantidad entera mayor a cero, alerta de origen opcional), asignándole un número correlativo único por comercio con formato `OC-0001`, y SHALL guardar por ítem el costo unitario neto vigente de ese proveedor al momento de crearla (o el costo de reposición del producto, o nulo). Mientras esté en `BORRADOR`, el DUENIO SHALL poder cambiar el proveedor, agregar, quitar o modificar ítems y cantidades, y editar notas; el total neto SHALL recalcularse. Una orden `CONFIRMADA`, `ENVIADA`, `RECIBIDA` o `CANCELADA` SHALL rechazar modificaciones (HU-07 criterio 4).
 
 #### Scenario: CP-07.2 Crear y editar un borrador
 - **GIVEN** la sugerencia de CP-07.1
@@ -42,7 +42,7 @@ El sistema SHALL permitir al DUENIO crear una orden en estado `BORRADOR` para un
 
 #### Scenario: CP-07.2d Orden cerrada no se edita
 - **GIVEN** una orden `CONFIRMADA`
-- **WHEN** el DUENIO envía `PATCH` con otra cantidad o intenta cancelarla
+- **WHEN** el DUENIO envía `PATCH` con otra cantidad
 - **THEN** la API responde 409 `CONFLICTO` y la orden no cambia
 
 ### Requirement: Redacción automática del texto de la orden
@@ -97,7 +97,7 @@ El sistema SHALL mantener toda orden en `BORRADOR` hasta que el DUENIO ejecute l
 - **THEN** la API responde 400 `VALIDACION` con `details.canal`, la orden sigue en `BORRADOR` y las alertas no cambian
 
 ### Requirement: Listado, detalle y cancelación
-El sistema SHALL listar las órdenes del comercio paginadas por cursor, de la más reciente a la más antigua, con filtro por estado (`BORRADOR`, `CONFIRMADA`, `ENVIADA`, `CANCELADA` o todas), mostrando número, proveedor, estado, cantidad de ítems, total neto y fechas; SHALL exponer el detalle con ítems (producto, alerta de origen, cantidad, costo, subtotal), asunto, texto y datos de confirmación y envío; y SHALL permitir al DUENIO cancelar un `BORRADOR`, que pasa a `CANCELADA` y se conserva.
+El sistema SHALL listar las órdenes del comercio paginadas por cursor, de la más reciente a la más antigua, con filtro por estado (`BORRADOR`, `CONFIRMADA`, `ENVIADA`, `RECIBIDA`, `CANCELADA` o todas), mostrando número, proveedor, estado, cantidad de ítems, total neto y fechas; SHALL exponer el detalle con ítems (producto, alerta de origen, cantidad, costo, subtotal), asunto, texto y datos de confirmación y envío; y SHALL permitir al DUENIO cancelar una orden de la que no llegó nada, que pasa a `CANCELADA` y se conserva; si ya estaba confirmada, las alertas que había atendido SHALL cerrarse y recalcularse. Cambios simultáneos sobre una orden SHALL aplicarse de a uno.
 
 #### Scenario: CP-07.5 Listado y detalle
 - **GIVEN** un comercio con una orden `ENVIADA`, una `CONFIRMADA` y dos `BORRADOR`
@@ -108,6 +108,36 @@ El sistema SHALL listar las órdenes del comercio paginadas por cursor, de la m�
 - **GIVEN** una orden `BORRADOR`
 - **WHEN** el DUENIO envía `POST /api/v1/purchase-orders/:id/cancel`
 - **THEN** la orden queda `CANCELADA` con `canceladaEn`, sigue apareciendo en el listado con ese estado y las alertas de sus productos no cambian
+
+#### Scenario: CP-07.7e Cancelar una orden confirmada
+- **GIVEN** una orden `CONFIRMADA` o `ENVIADA` sin nada recibido, cuyo producto sigue por debajo del umbral
+- **WHEN** el DUENIO la cancela
+- **THEN** queda `CANCELADA` y el producto tiene una alerta `ACTIVA` nueva
+
+#### Scenario: CP-07.7f Confirmar y cancelar a la vez
+- **WHEN** las dos solicitudes llegan juntas
+- **THEN** la orden termina `CANCELADA` y nunca vuelve a figurar como enviada
+
+### Requirement: Recepción de la mercadería
+El sistema SHALL permitir al DUENIO registrar lo que llegó de una orden `CONFIRMADA` o `ENVIADA`, en una o más entregas. Cada entrega SHALL registrar un `INGRESO` con motivo `COMPRA` y el número de la orden por producto recibido, y a pedido del dueño SHALL pasar el costo de la orden al costo de reposición. La orden SHALL quedar `RECIBIDA` cuando llegó todo lo pedido o cuando el dueño indica que no llega más. Una misma entrega enviada dos veces SHALL registrarse una sola vez.
+
+#### Scenario: CP-07.7 Entrega parcial
+- **GIVEN** una orden `CONFIRMADA` de 10 `RX-A` y 5 `RX-B`
+- **WHEN** el DUENIO registra 4 `RX-A` con `actualizarCostos`
+- **THEN** el stock de `RX-A` sube 4, su costo pasa a ser el de la orden y la orden sigue abierta con 4 recibidas
+
+#### Scenario: CP-07.7b Doble envío y resto de la entrega
+- **GIVEN** la orden anterior
+- **WHEN** la misma entrega llega dos veces a la vez, y después se registra el resto
+- **THEN** una de las dos responde 409 `CONFLICTO` sin sumar stock, y con el resto la orden queda `RECIBIDA`
+
+#### Scenario: CP-07.7c Lo que falta no llega
+- **WHEN** el DUENIO cierra una orden sin haber recibido un producto
+- **THEN** queda `RECIBIDA`, el stock no cambia y el producto vuelve a alertar si corresponde
+
+#### Scenario: CP-07.7d Datos inválidos y permisos
+- **WHEN** se envía una recepción vacía, con cantidades negativas o con productos ajenos a la orden, o la envía un CONTADOR, un EMPLEADO u otro comercio
+- **THEN** la API responde 400, 403 o 404 según el caso y no registra nada
 
 ### Requirement: Plan, permisos y aislamiento de órdenes
 Las órdenes de compra SHALL requerir plan PRO o superior (RF-15): en plan FREE todas las rutas responden 402 `PLAN_REQUERIDO`. El DUENIO SHALL sugerir, crear, editar, confirmar y cancelar; el CONTADOR SHALL sólo consultar sugerencia, listado y detalle; el EMPLEADO SHALL recibir 403 `SIN_PERMISO` en todas (CP-11.4). Un comercio SHALL ver y operar únicamente sus órdenes (RNF-10).

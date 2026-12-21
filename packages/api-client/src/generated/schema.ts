@@ -238,6 +238,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/movements/sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar una venta de varios productos
+         * @description Crea una VENTA por producto, al precio de lista. Se registran todas o ninguna.
+         */
+        post: operations["MovementsController_vender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/movements/{id}/anular": {
         parameters: {
             query?: never;
@@ -787,6 +807,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar lo que llegó de una orden, total o parcial
+         * @description Registra un INGRESO por producto recibido. Queda RECIBIDA cuando llegó todo o con `cerrar`. `actualizadoEn` tiene que ser el de la orden que se está viendo: si cambió, responde 409.
+         */
+        post: operations["PurchaseOrdersController_recibir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders/{id}/cancel": {
         parameters: {
             query?: never;
@@ -796,7 +836,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancelar un borrador (se conserva como CANCELADA) */
+        /** Cancelar una orden de la que no llegó nada (se conserva como CANCELADA) */
         post: operations["PurchaseOrdersController_cancelar"];
         delete?: never;
         options?: never;
@@ -1181,6 +1221,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/tiendanube": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conexión, vínculos, diferencias de stock y pedidos para revisar */
+        get: operations["TiendaNubeController_estado"];
+        put?: never;
+        post?: never;
+        /** Desconectar: borra la credencial y los vínculos, no las ventas */
+        delete: operations["TiendaNubeController_desconectar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/tiendanube/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Empezar la conexión: devuelve la página donde se autoriza */
+        post: operations["TiendaNubeController_conectar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/tiendanube/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Terminar la conexión con lo que devolvió Tienda Nube */
+        post: operations["TiendaNubeController_volver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/tiendanube/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sincronizar ahora: vínculos, pedidos y stock */
+        post: operations["TiendaNubeController_sincronizar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/tiendanube/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Empezar a enviar el stock
+         * @description Desde acá el stock de InventarioSmart reemplaza al de la tienda.
+         */
+        post: operations["TiendaNubeController_activarStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/tiendanube/orders/{id}/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Volver a intentar un pedido que quedó para revisar */
+        post: operations["TiendaNubeController_registrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1502,6 +1648,11 @@ export interface components {
              * @example 3900.00
              */
             precioUnitario: string | null;
+            /**
+             * @description Por dónde entró: el local o la tienda online
+             * @enum {string}
+             */
+            canal: "LOCAL" | "TIENDANUBE";
             /** @enum {string|null} */
             motivo: "STOCK_INICIAL" | "COMPRA" | "DEVOLUCION" | "INVENTARIO" | "ROTURA" | "VENCIMIENTO" | "ROBO" | "USO_INTERNO" | "ANULACION" | "OTRO" | null;
             observacion: string | null;
@@ -1549,6 +1700,29 @@ export interface components {
              * @description Fecha del hecho. Por defecto, ahora. No puede ser futura.
              */
             fecha?: string;
+        };
+        ItemVentaBodyDto: {
+            /** Format: uuid */
+            productoId: string;
+            /** @example 2 */
+            cantidad: number;
+        };
+        VentaCreateBodyDto: {
+            items: components["schemas"]["ItemVentaBodyDto"][];
+            observacion?: string | null;
+            /**
+             * Format: date-time
+             * @description Por defecto, ahora
+             */
+            fecha?: string;
+        };
+        VentaDto: {
+            items: components["schemas"]["MovimientoDto"][];
+            /**
+             * @description Total con IVA
+             * @example 11800.00
+             */
+            total: string;
         };
         AnulacionBodyDto: {
             observacion?: string | null;
@@ -2475,7 +2649,7 @@ export interface components {
             /** @example OC-0001 */
             numero: string;
             /** @enum {string} */
-            estado: "BORRADOR" | "CONFIRMADA" | "ENVIADA" | "CANCELADA";
+            estado: "BORRADOR" | "CONFIRMADA" | "ENVIADA" | "RECIBIDA" | "CANCELADA";
             proveedor: components["schemas"]["ProveedorResumenOrdenDto"];
             /** @example 2 */
             cantidadItems: number;
@@ -2518,6 +2692,11 @@ export interface components {
             alertaId: string | null;
             /** @example 64 */
             cantidad: number;
+            /**
+             * @description Suma de las entregas registradas
+             * @example 0
+             */
+            cantidadRecibida: number;
             /** @example 2000.00 */
             costoUnitarioNeto: string | null;
             /** @example 128000.00 */
@@ -2534,7 +2713,7 @@ export interface components {
             /** @example OC-0001 */
             numero: string;
             /** @enum {string} */
-            estado: "BORRADOR" | "CONFIRMADA" | "ENVIADA" | "CANCELADA";
+            estado: "BORRADOR" | "CONFIRMADA" | "ENVIADA" | "RECIBIDA" | "CANCELADA";
             proveedor: components["schemas"]["ProveedorOrdenDto"];
             items: components["schemas"]["ItemOrdenDto"][];
             /** @example 128000.00 */
@@ -2563,6 +2742,7 @@ export interface components {
             confirmadaEn: string | null;
             enviadaEn: string | null;
             enviadaA: string | null;
+            recibidaEn: string | null;
             canceladaEn: string | null;
             creadoEn: string;
             actualizadoEn: string;
@@ -2585,6 +2765,21 @@ export interface components {
              * @enum {string}
              */
             canal?: "EMAIL" | "WHATSAPP";
+        };
+        ItemRecepcionBodyDto: {
+            /** Format: uuid */
+            productoId: string;
+            /** @example 40 */
+            cantidad: number;
+        };
+        RecepcionOrdenBodyDto: {
+            /** @description `actualizadoEn` de la orden que se está viendo */
+            actualizadoEn: string;
+            items: components["schemas"]["ItemRecepcionBodyDto"][];
+            /** @description Pasa el costo de la orden al costo de los productos */
+            actualizarCostos?: boolean;
+            /** @description Lo que falta no va a llegar: cierra la orden */
+            cerrar?: boolean;
         };
         AjustesReportesDto: {
             /** @example true */
@@ -3453,6 +3648,77 @@ export interface components {
         HistorialPlanDto: {
             items: components["schemas"]["RegistroCambioPlanDto"][];
             siguienteCursor: string | null;
+        };
+        TiendaConectadaDto: {
+            nombre: string;
+            /** Format: date-time */
+            conectadaEn: string;
+            /** Format: date-time */
+            sincronizadaEn: string | null;
+            /** @description El stock local se manda a la tienda */
+            enviaStock: boolean;
+            /** @description Con varios depósitos en la tienda no se envía stock */
+            variosDepositos: boolean;
+            /** @description Tienda Nube rechazó la conexión: hay que conectar de nuevo */
+            sinAcceso: boolean;
+        };
+        DiferenciaStockDto: {
+            /** @example FA-220 */
+            codigo: string;
+            /** @example Filtro Aire FA-220 */
+            nombre: string;
+            /** @example 8 */
+            stockLocal: number;
+            /** @description Null: sin límite en la tienda */
+            stockTienda: number | null;
+        };
+        LineaPedidoTiendaDto: {
+            id: string;
+            varianteId: string;
+            /** @example Filtro Aire FA-220 */
+            nombre: string;
+            /** @example FA-220 */
+            sku: string | null;
+            /** @example 2 */
+            cantidad: number;
+            /**
+             * @description Unitario con su parte del descuento
+             * @example 3500.00
+             */
+            precio: string;
+        };
+        PedidoTiendaDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 306 */
+            numero: string;
+            motivo: string | null;
+            lineas: components["schemas"]["LineaPedidoTiendaDto"][];
+            /** Format: date-time */
+            creadoEn: string;
+        };
+        TiendaNubeEstadoDto: {
+            /** @description false: al servidor le faltan las claves de la app */
+            configurada: boolean;
+            tienda: components["schemas"]["TiendaConectadaDto"] | null;
+            vinculados: number;
+            /** @description Productos activos sin variante en la tienda */
+            sinVincular: number;
+            /** @description SKU sin producto acá */
+            soloEnTienda: string[];
+            /** @description SKU usados en más de una variante */
+            repetidos: string[];
+            /** @description Lo que cambiaría en la tienda al activar el envío de stock */
+            diferencias: components["schemas"]["DiferenciaStockDto"][];
+            porRevisar: components["schemas"]["PedidoTiendaDto"][];
+        };
+        TiendaNubeUrlDto: {
+            /** @description Página de Tienda Nube donde el dueño autoriza la app */
+            url: string;
+        };
+        TiendaNubeVueltaBodyDto: {
+            code: string;
+            state: string;
         };
     };
     responses: never;
@@ -4379,6 +4645,83 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    MovementsController_vender: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Hasta 60 caracteres. Repetirla devuelve la venta original con 200. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VentaCreateBodyDto"];
+            };
+        };
+        responses: {
+            /** @description La clave ya se había usado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VentaDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VentaDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rol sin permiso (SIN_PERMISO) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Falta stock de algún producto */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6074,7 +6417,7 @@ export interface operations {
             query?: {
                 limit?: unknown;
                 cursor?: unknown;
-                estado?: "BORRADOR" | "CONFIRMADA" | "ENVIADA" | "CANCELADA" | "TODAS";
+                estado?: "BORRADOR" | "CONFIRMADA" | "ENVIADA" | "RECIBIDA" | "CANCELADA" | "TODAS";
             };
             header?: never;
             path?: never;
@@ -6457,6 +6800,82 @@ export interface operations {
             };
         };
     };
+    PurchaseOrdersController_recibir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecepcionOrdenBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdenCompraDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Plan FREE: las órdenes requieren PRO (PLAN_REQUERIDO) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description EMPLEADO sin acceso; CONTADOR sólo lectura */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description La orden no está confirmada ni enviada, o cambió desde que se abrió */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
     PurchaseOrdersController_cancelar: {
         parameters: {
             query?: never;
@@ -6510,7 +6929,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Sólo se cancela un BORRADOR */
+            /** @description La orden ya está cerrada o recibida en parte */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7658,6 +8077,425 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TiendaNubeController_estado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Requiere PRO (PLAN_REQUERIDO) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Sólo DUENIO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TiendaNubeController_desconectar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Requiere PRO (PLAN_REQUERIDO) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Sólo DUENIO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TiendaNubeController_conectar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TiendaNubeUrlDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Requiere PRO (PLAN_REQUERIDO) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Sólo DUENIO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TiendaNubeController_volver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TiendaNubeVueltaBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                };
+            };
+            /** @description Autorización vencida o ajena */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Requiere PRO (PLAN_REQUERIDO) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Sólo DUENIO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description La tienda es de otro comercio */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TiendaNubeController_sincronizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Requiere PRO (PLAN_REQUERIDO) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Sólo DUENIO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Hay que volver a conectar la tienda */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TiendaNubeController_activarStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Requiere PRO (PLAN_REQUERIDO) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Sólo DUENIO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Tienda con varios depósitos */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    TiendaNubeController_registrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Requiere PRO (PLAN_REQUERIDO) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Sólo DUENIO */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

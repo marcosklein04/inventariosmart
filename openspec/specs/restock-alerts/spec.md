@@ -87,7 +87,7 @@ El sistema SHALL permitir al DUENIO fijar por producto los días de anticipació
 - **THEN** la API responde 400 `VALIDACION` con `details.diasAnticipacionAlerta`
 
 ### Requirement: Gestión de alertas por el dueño
-El sistema SHALL permitir al DUENIO marcar una alerta abierta como `ATENDIDA` (ya se pidió la mercadería) o `POSPUESTA` por 7 días. Una alerta `POSPUESTA` SHALL volver a `ACTIVA` en el primer recálculo posterior a su vencimiento si el producto sigue en alerta. Un producto con alerta `ATENDIDA` SHALL no generar una alerta nueva hasta que se registre un INGRESO posterior a la atención. La confirmación de una orden de compra (HU-07) SHALL atender las alertas abiertas de los productos incluidos dejando en cada una la referencia a la orden (`ordenCompraId`), que la alerta SHALL exponer (nulo cuando se atendió a mano).
+El sistema SHALL permitir al DUENIO marcar una alerta abierta como `ATENDIDA` (ya se pidió la mercadería) o `POSPUESTA` por 7 días. Una alerta `POSPUESTA` SHALL volver a `ACTIVA` en el primer recálculo posterior a su vencimiento si el producto sigue en alerta. Un producto con alerta `ATENDIDA` SHALL no generar una alerta nueva hasta que se registre un INGRESO posterior a la atención o venza el plazo de entrega de su proveedor principal (7 días si no tiene). La confirmación de una orden de compra (HU-07) SHALL atender las alertas abiertas de los productos incluidos dejando en cada una la referencia a la orden (`ordenCompraId`), que la alerta SHALL exponer (nulo cuando se atendió a mano).
 
 #### Scenario: CP-06.5 Atender una alerta
 - **GIVEN** una alerta `ACTIVA`
@@ -102,6 +102,11 @@ El sistema SHALL permitir al DUENIO marcar una alerta abierta como `ATENDIDA` (y
 #### Scenario: CP-06.5c Atendida y luego ingreso
 - **GIVEN** un producto con alerta `ATENDIDA`
 - **WHEN** se registra un INGRESO que igual deja el stock por debajo del umbral y el sistema recalcula
+- **THEN** se genera una alerta `ACTIVA` nueva
+
+#### Scenario: CP-06.5f Vencido el plazo de entrega
+- **GIVEN** un producto con alerta `ATENDIDA` y todavía por debajo del umbral
+- **WHEN** pasan los días de entrega del proveedor sin que entre mercadería y el sistema recalcula
 - **THEN** se genera una alerta `ACTIVA` nueva
 
 #### Scenario: CP-06.5d Acciones inválidas

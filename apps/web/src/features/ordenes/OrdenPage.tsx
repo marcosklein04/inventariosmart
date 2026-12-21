@@ -31,6 +31,7 @@ import { useProveedores } from '@/lib/proveedores';
 import { Aviso } from '@/ui/Aviso';
 import { IconoCanal, IconoWhatsApp } from '@/ui/IconoCanal';
 import { ChipCanal } from '@/ui/ChipCanal';
+import { RecibirOrden } from './RecibirOrden';
 
 interface ItemEditable {
   productoId: string;
@@ -102,6 +103,8 @@ export function OrdenPage() {
 
   const esBorrador = o?.estado === 'BORRADOR';
   const editable = esBorrador && esDuenio;
+  const enCamino = esDuenio && (o?.estado === 'CONFIRMADA' || o?.estado === 'ENVIADA');
+  const recibidaEnParte = !!o?.items.some((i) => i.cantidadRecibida > 0);
   const textoCambiado = !!o && (texto !== o.texto || asunto !== o.asunto);
   const itemsCambiados =
     !!o &&
@@ -201,8 +204,11 @@ export function OrdenPage() {
     });
   };
 
-  const cancelarBorrador = () => {
-    if (!window.confirm(`¿Cancelar la orden ${o?.numero}? Se conserva como cancelada.`)) return;
+  const cancelarOrden = () => {
+    const aviso = esBorrador
+      ? 'Se conserva como cancelada.'
+      : 'Al proveedor tenés que avisarle vos. Los productos vuelven a las alertas.';
+    if (!window.confirm(`¿Cancelar la orden ${o?.numero}? ${aviso}`)) return;
     setAviso(null);
     cancelar.mutate(id!, {
       onSuccess: () => navigate('/ordenes'),
@@ -287,6 +293,7 @@ export function OrdenPage() {
                   })}
                 {o.estado === 'CONFIRMADA' &&
                   `Confirmada el ${formatearCalculo(o.confirmadaEn)} por ${o.confirmadaPor?.nombre ?? 'el dueño'}.`}
+                {o.estado === 'RECIBIDA' && `Recibida el ${formatearCalculo(o.recibidaEn)}.`}
                 {o.estado === 'CANCELADA' && `Cancelada el ${formatearCalculo(o.canceladaEn)}.`}
                 {o.estado === 'BORRADOR' &&
                   `Borrador creado el ${formatearCalculo(o.creadoEn)}. Nada se envía hasta que confirmes.`}
@@ -323,12 +330,23 @@ export function OrdenPage() {
                   Abrir WhatsApp
                 </a>
               )}
+              {enCamino && !recibidaEnParte && (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={cancelarOrden}
+                  disabled={ocupado}
+                >
+                  <X className="w-4 h-4" aria-hidden />
+                  Cancelar orden
+                </button>
+              )}
               {editable && (
                 <>
                   <button
                     type="button"
                     className="btn btn-ghost"
-                    onClick={cancelarBorrador}
+                    onClick={cancelarOrden}
                     disabled={ocupado}
                   >
                     <X className="w-4 h-4" aria-hidden />
@@ -393,6 +411,22 @@ export function OrdenPage() {
                 </div>
               )}
             </div>
+          )}
+
+          {enCamino && (
+            <RecibirOrden
+              key={o.actualizadoEn}
+              orden={o}
+              onRecibida={(r) =>
+                setAviso({
+                  tono: 'ok',
+                  texto:
+                    r.estado === 'RECIBIDA'
+                      ? `Orden ${r.numero} recibida. El stock ya está actualizado.`
+                      : 'Entrega registrada. La orden sigue abierta por lo que falta.',
+                })
+              }
+            />
           )}
 
           <section className="card p-5 space-y-4">
@@ -483,7 +517,16 @@ export function OrdenPage() {
                           className="w-24 rounded-lg bg-field border border-line px-2 py-1 text-right text-sm outline-none focus:border-brand-2"
                         />
                       ) : (
-                        <span className="tabular-nums">{i.cantidad}</span>
+                        <span className="tabular-nums">
+                          {i.cantidad}
+                          {(recibidaEnParte || o.estado === 'RECIBIDA') && (
+                            <span className="block text-xs text-t3">
+                              recibidas{' '}
+                              {o.items.find((x) => x.producto.id === i.productoId)
+                                ?.cantidadRecibida ?? 0}
+                            </span>
+                          )}
+                        </span>
                       )}
                     </td>
                     <td className="py-2 text-right tabular-nums">

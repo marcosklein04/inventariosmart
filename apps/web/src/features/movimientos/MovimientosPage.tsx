@@ -1,11 +1,12 @@
 import {
+  ETIQUETA_CANAL_VENTA,
   ETIQUETA_MOTIVO,
   ETIQUETA_TIPO,
   TIPOS_MOVIMIENTO,
   esAnulable,
   type TipoMovimiento,
 } from '@inventariosmart/shared';
-import { Plus, X } from 'lucide-react';
+import { Plus, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, mensajeDe } from '@/lib/api';
@@ -96,10 +97,16 @@ export function MovimientosPage() {
             }
           />
           {registra && (
-            <Link to={nuevoHref} className="btn btn-primary">
-              <Plus className="w-4 h-4" aria-hidden />
-              Registrar movimiento
-            </Link>
+            <>
+              <Link to="/movimientos/venta" className="btn btn-ghost">
+                <ShoppingBag className="w-4 h-4" aria-hidden />
+                Nueva venta
+              </Link>
+              <Link to={nuevoHref} className="btn btn-primary">
+                <Plus className="w-4 h-4" aria-hidden />
+                Registrar movimiento
+              </Link>
+            </>
           )}
         </div>
       </header>
@@ -234,6 +241,11 @@ export function MovimientosPage() {
                     >
                       {esAnulacion ? 'Anulación' : ETIQUETA_TIPO[m.tipo]}
                     </span>
+                    {m.canal !== 'LOCAL' && (
+                      <span className="ml-2 text-[11px] font-semibold text-t2">
+                        {ETIQUETA_CANAL_VENTA[m.canal]}
+                      </span>
+                    )}
                     {anulado && (
                       <span className="ml-2 text-[11px] font-semibold text-t3 line-through">
                         Anulado

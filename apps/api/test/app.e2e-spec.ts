@@ -20,6 +20,18 @@ describe('API base (e2e)', () => {
     });
   });
 
+  it('detrás del proxy, el límite de pedidos se cuenta por cliente y no por proxy', async () => {
+    const restantes = async (ip: string) =>
+      Number(
+        (await t.http().get('/api/v1/health').set('X-Forwarded-For', ip)).headers[
+          'x-ratelimit-remaining-global'
+        ],
+      );
+    const primero = await restantes('203.0.113.1');
+    expect(await restantes('203.0.113.1')).toBe(primero - 1);
+    expect(await restantes('203.0.113.2')).toBe(primero);
+  });
+
   describe('formato de errores', () => {
     it('una ruta inexistente responde 404 con { code, message } en español', async () => {
       const res = await t

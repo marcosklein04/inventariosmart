@@ -12,6 +12,7 @@ import {
 } from '@nestjs/swagger';
 import {
   ESTADOS_STOCK,
+  ETIQUETA_CANAL_VENTA,
   ETIQUETA_MOTIVO,
   ETIQUETA_TIPO,
   type EstadoStock,
@@ -225,6 +226,11 @@ export class ExportController {
       columnas: [
         { titulo: 'Fecha', ancho: 17, formato: 'fecha', valor: (m) => new Date(m.fecha) },
         { titulo: 'Tipo', ancho: 11, valor: (m) => ETIQUETA_TIPO[m.tipo] },
+        {
+          titulo: 'Canal',
+          ancho: 13,
+          valor: (m) => (m.tipo === 'VENTA' ? ETIQUETA_CANAL_VENTA[m.canal] : null),
+        },
         { titulo: 'Código', ancho: 16, valor: (m) => m.producto.codigo },
         { titulo: 'Producto', ancho: 36, valor: (m) => m.producto.nombre },
         {

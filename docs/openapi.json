@@ -1364,6 +1364,114 @@
         ]
       }
     },
+    "/api/v1/movements/sale": {
+      "post": {
+        "description": "Crea una VENTA por producto, al precio de lista. Se registran todas o ninguna.",
+        "operationId": "MovementsController_vender",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Hasta 60 caracteres. Repetirla devuelve la venta original con 200.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VentaCreateBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La clave ya se había usado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VentaDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VentaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rol sin permiso (SIN_PERMISO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Falta stock de algún producto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registrar una venta de varios productos",
+        "tags": [
+          "movimientos"
+        ]
+      }
+    },
     "/api/v1/movements/{id}/anular": {
       "post": {
         "description": "No borra nada: registra un AJUSTE inverso con motivo ANULACION que referencia al original (RN-07) y devuelve el stock al valor previo.",
@@ -3920,6 +4028,7 @@
                 "BORRADOR",
                 "CONFIRMADA",
                 "ENVIADA",
+                "RECIBIDA",
                 "CANCELADA",
                 "TODAS"
               ],
@@ -4439,6 +4548,113 @@
         ]
       }
     },
+    "/api/v1/purchase-orders/{id}/receive": {
+      "post": {
+        "description": "Registra un INGRESO por producto recibido. Queda RECIBIDA cuando llegó todo o con `cerrar`. `actualizadoEn` tiene que ser el de la orden que se está viendo: si cambió, responde 409.",
+        "operationId": "PurchaseOrdersController_recibir",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecepcionOrdenBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdenCompraDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Plan FREE: las órdenes requieren PRO (PLAN_REQUERIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "EMPLEADO sin acceso; CONTADOR sólo lectura",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La orden no está confirmada ni enviada, o cambió desde que se abrió",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registrar lo que llegó de una orden, total o parcial",
+        "tags": [
+          "ordenes-de-compra"
+        ]
+      }
+    },
     "/api/v1/purchase-orders/{id}/cancel": {
       "post": {
         "operationId": "PurchaseOrdersController_cancelar",
@@ -4504,7 +4720,7 @@
             }
           },
           "409": {
-            "description": "Sólo se cancela un BORRADOR",
+            "description": "La orden ya está cerrada o recibida en parte",
             "content": {
               "application/json": {
                 "schema": {
@@ -4519,7 +4735,7 @@
             "bearer": []
           }
         ],
-        "summary": "Cancelar un borrador (se conserva como CANCELADA)",
+        "summary": "Cancelar una orden de la que no llegó nada (se conserva como CANCELADA)",
         "tags": [
           "ordenes-de-compra"
         ]
@@ -6129,6 +6345,536 @@
           "plan"
         ]
       }
+    },
+    "/api/v1/integrations/tiendanube": {
+      "get": {
+        "operationId": "TiendaNubeController_estado",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Requiere PRO (PLAN_REQUERIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sólo DUENIO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Conexión, vínculos, diferencias de stock y pedidos para revisar",
+        "tags": [
+          "tienda-nube"
+        ]
+      },
+      "delete": {
+        "operationId": "TiendaNubeController_desconectar",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Requiere PRO (PLAN_REQUERIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sólo DUENIO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Desconectar: borra la credencial y los vínculos, no las ventas",
+        "tags": [
+          "tienda-nube"
+        ]
+      }
+    },
+    "/api/v1/integrations/tiendanube/connect": {
+      "post": {
+        "operationId": "TiendaNubeController_conectar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiendaNubeUrlDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Requiere PRO (PLAN_REQUERIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sólo DUENIO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Empezar la conexión: devuelve la página donde se autoriza",
+        "tags": [
+          "tienda-nube"
+        ]
+      }
+    },
+    "/api/v1/integrations/tiendanube/callback": {
+      "post": {
+        "operationId": "TiendaNubeController_volver",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TiendaNubeVueltaBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Autorización vencida o ajena",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Requiere PRO (PLAN_REQUERIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sólo DUENIO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La tienda es de otro comercio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Terminar la conexión con lo que devolvió Tienda Nube",
+        "tags": [
+          "tienda-nube"
+        ]
+      }
+    },
+    "/api/v1/integrations/tiendanube/sync": {
+      "post": {
+        "operationId": "TiendaNubeController_sincronizar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Requiere PRO (PLAN_REQUERIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sólo DUENIO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hay que volver a conectar la tienda",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sincronizar ahora: vínculos, pedidos y stock",
+        "tags": [
+          "tienda-nube"
+        ]
+      }
+    },
+    "/api/v1/integrations/tiendanube/stock": {
+      "post": {
+        "description": "Desde acá el stock de InventarioSmart reemplaza al de la tienda.",
+        "operationId": "TiendaNubeController_activarStock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Requiere PRO (PLAN_REQUERIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sólo DUENIO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Tienda con varios depósitos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Empezar a enviar el stock",
+        "tags": [
+          "tienda-nube"
+        ]
+      }
+    },
+    "/api/v1/integrations/tiendanube/orders/{id}/register": {
+      "post": {
+        "operationId": "TiendaNubeController_registrar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Requiere PRO (PLAN_REQUERIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sólo DUENIO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Volver a intentar un pedido que quedó para revisar",
+        "tags": [
+          "tienda-nube"
+        ]
+      }
     }
   },
   "info": {
@@ -6983,6 +7729,14 @@
             "description": "Sólo VENTA: precio de venta vigente (con IVA) al momento de vender",
             "example": "3900.00"
           },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "LOCAL",
+              "TIENDANUBE"
+            ],
+            "description": "Por dónde entró: el local o la tienda online"
+          },
           "motivo": {
             "type": "string",
             "nullable": true,
@@ -7036,6 +7790,7 @@
           "stockResultante",
           "estadoStock",
           "precioUnitario",
+          "canal",
           "motivo",
           "observacion",
           "fecha",
@@ -7114,6 +7869,70 @@
           "tipo",
           "productoId",
           "cantidad"
+        ]
+      },
+      "ItemVentaBodyDto": {
+        "type": "object",
+        "properties": {
+          "productoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cantidad": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1
+          }
+        },
+        "required": [
+          "productoId",
+          "cantidad"
+        ]
+      },
+      "VentaCreateBodyDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemVentaBodyDto"
+            }
+          },
+          "observacion": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Por defecto, ahora"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "VentaDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovimientoDto"
+            }
+          },
+          "total": {
+            "type": "string",
+            "example": "11800.00",
+            "description": "Total con IVA"
+          }
+        },
+        "required": [
+          "items",
+          "total"
         ]
       },
       "AnulacionBodyDto": {
@@ -9619,6 +10438,7 @@
               "BORRADOR",
               "CONFIRMADA",
               "ENVIADA",
+              "RECIBIDA",
               "CANCELADA"
             ]
           },
@@ -9763,6 +10583,11 @@
             "type": "number",
             "example": 64
           },
+          "cantidadRecibida": {
+            "type": "number",
+            "example": 0,
+            "description": "Suma de las entregas registradas"
+          },
           "costoUnitarioNeto": {
             "type": "string",
             "nullable": true,
@@ -9779,6 +10604,7 @@
           "producto",
           "alertaId",
           "cantidad",
+          "cantidadRecibida",
           "costoUnitarioNeto",
           "subtotal"
         ]
@@ -9817,6 +10643,7 @@
               "BORRADOR",
               "CONFIRMADA",
               "ENVIADA",
+              "RECIBIDA",
               "CANCELADA"
             ]
           },
@@ -9897,6 +10724,10 @@
             "type": "string",
             "nullable": true
           },
+          "recibidaEn": {
+            "type": "string",
+            "nullable": true
+          },
           "canceladaEn": {
             "type": "string",
             "nullable": true
@@ -9927,6 +10758,7 @@
           "confirmadaEn",
           "enviadaEn",
           "enviadaA",
+          "recibidaEn",
           "canceladaEn",
           "creadoEn",
           "actualizadoEn"
@@ -9978,6 +10810,51 @@
             "description": "Canal elegido por el dueño; sin indicarlo, el que corresponde al proveedor"
           }
         }
+      },
+      "ItemRecepcionBodyDto": {
+        "type": "object",
+        "properties": {
+          "productoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cantidad": {
+            "type": "number",
+            "example": 40,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "productoId",
+          "cantidad"
+        ]
+      },
+      "RecepcionOrdenBodyDto": {
+        "type": "object",
+        "properties": {
+          "actualizadoEn": {
+            "type": "string",
+            "description": "`actualizadoEn` de la orden que se está viendo"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemRecepcionBodyDto"
+            }
+          },
+          "actualizarCostos": {
+            "type": "boolean",
+            "description": "Pasa el costo de la orden al costo de los productos"
+          },
+          "cerrar": {
+            "type": "boolean",
+            "description": "Lo que falta no va a llegar: cierra la orden"
+          }
+        },
+        "required": [
+          "actualizadoEn",
+          "items"
+        ]
       },
       "AjustesReportesDto": {
         "type": "object",
@@ -12339,6 +13216,233 @@
         "required": [
           "items",
           "siguienteCursor"
+        ]
+      },
+      "TiendaConectadaDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "conectadaEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sincronizadaEn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "enviaStock": {
+            "type": "boolean",
+            "description": "El stock local se manda a la tienda"
+          },
+          "variosDepositos": {
+            "type": "boolean",
+            "description": "Con varios depósitos en la tienda no se envía stock"
+          },
+          "sinAcceso": {
+            "type": "boolean",
+            "description": "Tienda Nube rechazó la conexión: hay que conectar de nuevo"
+          }
+        },
+        "required": [
+          "nombre",
+          "conectadaEn",
+          "sincronizadaEn",
+          "enviaStock",
+          "variosDepositos",
+          "sinAcceso"
+        ]
+      },
+      "DiferenciaStockDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "example": "FA-220"
+          },
+          "nombre": {
+            "type": "string",
+            "example": "Filtro Aire FA-220"
+          },
+          "stockLocal": {
+            "type": "number",
+            "example": 8
+          },
+          "stockTienda": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null: sin límite en la tienda"
+          }
+        },
+        "required": [
+          "codigo",
+          "nombre",
+          "stockLocal",
+          "stockTienda"
+        ]
+      },
+      "LineaPedidoTiendaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "varianteId": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string",
+            "example": "Filtro Aire FA-220"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true,
+            "example": "FA-220"
+          },
+          "cantidad": {
+            "type": "number",
+            "example": 2
+          },
+          "precio": {
+            "type": "string",
+            "example": "3500.00",
+            "description": "Unitario con su parte del descuento"
+          }
+        },
+        "required": [
+          "id",
+          "varianteId",
+          "nombre",
+          "sku",
+          "cantidad",
+          "precio"
+        ]
+      },
+      "PedidoTiendaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "string",
+            "example": "306"
+          },
+          "motivo": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineaPedidoTiendaDto"
+            }
+          },
+          "creadoEn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "numero",
+          "motivo",
+          "lineas",
+          "creadoEn"
+        ]
+      },
+      "TiendaNubeEstadoDto": {
+        "type": "object",
+        "properties": {
+          "configurada": {
+            "type": "boolean",
+            "description": "false: al servidor le faltan las claves de la app"
+          },
+          "tienda": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TiendaConectadaDto"
+              }
+            ]
+          },
+          "vinculados": {
+            "type": "number"
+          },
+          "sinVincular": {
+            "type": "number",
+            "description": "Productos activos sin variante en la tienda"
+          },
+          "soloEnTienda": {
+            "description": "SKU sin producto acá",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "repetidos": {
+            "description": "SKU usados en más de una variante",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diferencias": {
+            "description": "Lo que cambiaría en la tienda al activar el envío de stock",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiferenciaStockDto"
+            }
+          },
+          "porRevisar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PedidoTiendaDto"
+            }
+          }
+        },
+        "required": [
+          "configurada",
+          "tienda",
+          "vinculados",
+          "sinVincular",
+          "soloEnTienda",
+          "repetidos",
+          "diferencias",
+          "porRevisar"
+        ]
+      },
+      "TiendaNubeUrlDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Página de Tienda Nube donde el dueño autoriza la app"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "TiendaNubeVueltaBodyDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "code",
+          "state"
         ]
       }
     }

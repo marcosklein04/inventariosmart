@@ -3,8 +3,8 @@ library;
 
 import 'dashboard.dart';
 
-/// Filtros de la lista, como en la web: Todas, Borradores, Confirmadas, Enviadas y Canceladas.
-const filtrosOrdenes = ['TODAS', 'BORRADOR', 'CONFIRMADA', 'ENVIADA', 'CANCELADA'];
+/// Filtros de la lista, como en la web: Todas, Borradores, Confirmadas, Enviadas, Recibidas y Canceladas.
+const filtrosOrdenes = ['TODAS', 'BORRADOR', 'CONFIRMADA', 'ENVIADA', 'RECIBIDA', 'CANCELADA'];
 
 class ProveedorRefOrden {
   const ProveedorRefOrden({required this.id, required this.nombre});

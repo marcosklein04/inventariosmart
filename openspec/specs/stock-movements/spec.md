@@ -131,10 +131,23 @@ El sistema SHALL aceptar en `POST /api/v1/movements` una cabecera `Idempotency-K
 - **WHEN** se envía dos veces la misma `VENTA` de 1 unidad con `Idempotency-Key: abc-123`
 - **THEN** la primera responde 201, la segunda responde 200 con el mismo `id`, y el stock queda en 9
 
+#### Scenario: CP-10.8c Repetición simultánea de la última unidad
+- **GIVEN** un producto con `stockActual` 1
+- **WHEN** llega dos veces a la vez la misma `VENTA` de 1 unidad con la misma clave
+- **THEN** una responde 201 y la otra 200 con el mismo `id`, sin error de stock
+
 #### Scenario: CP-10.8b La clave es por comercio
 - **GIVEN** dos comercios A y B
 - **WHEN** cada uno registra un movimiento con `Idempotency-Key: abc-123`
 - **THEN** se crean dos movimientos distintos, uno en cada comercio
+
+### Requirement: Venta de varios productos
+El sistema SHALL permitir al DUENIO y al EMPLEADO registrar en un paso una venta de hasta 100 productos distintos, con una `VENTA` por producto al precio de lista. SHALL registrar todas o ninguna, y SHALL aceptar `Idempotency-Key` como en un movimiento.
+
+#### Scenario: CP-10.12 Venta entera o nada
+- **GIVEN** dos productos con stock 5 y 2
+- **WHEN** se venden 3 y 1 juntos, con el mismo envío repetido, y después se intenta vender 1 y 9
+- **THEN** la primera descuenta una sola vez y devuelve el total; la segunda responde 409 `CONFLICTO` con el producto que falta y no cambia ningún stock
 
 ### Requirement: Stock inicial registrado como movimiento
 El sistema SHALL registrar el stock inicial de un producto nuevo como un `INGRESO` con motivo `STOCK_INICIAL`, en la misma operación del alta, de modo que el historial de todo producto empiece con su primer movimiento; un producto creado con stock inicial 0 no genera movimiento.

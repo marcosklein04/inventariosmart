@@ -644,4 +644,53 @@ describe('stock-movements: movimientos de stock (e2e)', () => {
     ).body.items.length;
     expect(despues).toBe(antes + 1);
   });
+
+  it('CP-10.12 una venta de varios productos se registra entera o no se registra', async () => {
+    const a = await crearProducto(duenioA, { codigo: 'MV-A', nombre: 'Uno', stockInicial: 5 });
+    const b = await crearProducto(duenioA, { codigo: 'MV-B', nombre: 'Dos', stockInicial: 2 });
+    const vender = (items: object[], quien = empleada, clave?: string) => {
+      const req = t.http().post('/api/v1/movements/sale').set(auth(quien));
+      return (clave ? req.set('Idempotency-Key', clave) : req).send({ items });
+    };
+    const items = [
+      { productoId: b.id, cantidad: 1 },
+      { productoId: a.id, cantidad: 3 },
+    ];
+    const clave = randomUUID();
+    const dos = await Promise.all([vender(items, empleada, clave), vender(items, empleada, clave)]);
+    expect(dos.map((r) => r.status).sort()).toEqual([200, 201]);
+    for (const r of dos) {
+      expect(r.body.total).toBe('15600.00');
+      expect(r.body.items.map((m: { producto: { id: string } }) => m.producto.id)).toEqual([
+        b.id,
+        a.id,
+      ]);
+      expect(r.body.items[0]).toMatchObject({ tipo: 'VENTA', canal: 'LOCAL' });
+    }
+    expect([await stockDe(a.id), await stockDe(b.id)]).toEqual([2, 1]);
+
+    const falta = await vender([
+      { productoId: a.id, cantidad: 1 },
+      { productoId: b.id, cantidad: 9 },
+    ]).expect(409);
+    expect(falta.body.message).toContain('Dos');
+    expect([await stockDe(a.id), await stockDe(b.id)]).toEqual([2, 1]);
+
+    await vender([]).expect(400);
+    await vender([items[0]!, items[0]!]).expect(400);
+    await vender([{ productoId: a.id, cantidad: 0 }]).expect(400);
+    await vender(items, empleada, 'x'.repeat(61)).expect(400);
+    await vender(items, contador).expect(403);
+    await vender(items, duenioB).expect(404);
+  });
+
+  it('CP-10.8c repetir a la vez la venta que agota el stock devuelve la misma venta', async () => {
+    const p = await crearProducto(duenioA, { codigo: 'ULT', nombre: 'Última', stockInicial: 1 });
+    const clave = randomUUID();
+    const venta = { tipo: 'VENTA', productoId: p.id, cantidad: 1 };
+    const dos = await Promise.all([1, 2].map(() => registrar(empleada, venta, clave)));
+    expect(dos.map((r) => r.status).sort()).toEqual([200, 201]);
+    expect(dos[0]!.body.id).toBe(dos[1]!.body.id);
+    expect(await stockDe(p.id)).toBe(0);
+  });
 });

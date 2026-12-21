@@ -38,6 +38,7 @@ const ESPERADO: Record<Rol, Record<'FREE' | 'PRO', string[]>> = {
       'Asistente',
       'Usuarios',
       'Comercio',
+      'Integraciones',
       'Plan',
     ],
   },

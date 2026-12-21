@@ -64,6 +64,9 @@ model Comercio {
   conversaciones    Conversacion[]
   mensajesAsistente MensajeAsistente[]
   cambiosPlan       CambioPlan[]
+  tiendaNube        TiendaNube?
+  variantesTienda   TiendaNubeVariante[]
+  pedidosTienda     TiendaNubePedido[]
 
   @@map("comercio")
 }
@@ -103,6 +106,7 @@ model Producto {
   itemsOrdenCompra OrdenCompraItem[]
   preciosVenta     PrecioVentaHistorial[]
   remarcacionItems RemarcacionItem[]
+  varianteTienda         TiendaNubeVariante?
 
   @@unique([comercioId, codigoNormalizado])
   @@index([comercioId, activo, nombre])
@@ -133,6 +137,7 @@ model Usuario {
   remarcacionesRevertidas Remarcacion[]          @relation("RemarcacionRevertidaPor")
   conversaciones          Conversacion[]
   cambiosPlan             CambioPlan[]
+  tiendasNube             TiendaNube[]
 
   @@index([comercioId])
   @@map("usuario")
@@ -290,6 +295,8 @@ model Movimiento {
   costoUnitario     Decimal?          @map("costo_unitario") @db.Decimal(14, 2)
   /// Sólo VENTA: alícuota de IVA del producto al vender. Null en ventas anteriores al 21/12/2026.
   alicuotaIva       Decimal?          @map("alicuota_iva") @db.Decimal(5, 2)
+  /// Por dónde entró: el local o la tienda online (CP-10.11).
+  canal             CanalVenta        @default(LOCAL)
   motivo            MotivoMovimiento?
   observacion       String?           @db.VarChar(200)
   /// Fecha del hecho; puede ser anterior a creado_en, nunca futura.
@@ -393,6 +400,8 @@ model OrdenCompra {
   confirmadaEn    DateTime?         @map("confirmada_en") @db.Timestamptz(3)
   enviadaEn       DateTime?         @map("enviada_en") @db.Timestamptz(3)
   enviadaA        String?           @map("enviada_a") @db.VarChar(254)
+  /// Cuándo se completó o se dio por cerrada la entrega.
+  recibidaEn      DateTime?         @map("recibida_en") @db.Timestamptz(3)
   canceladaEn     DateTime?         @map("cancelada_en") @db.Timestamptz(3)
   creadoEn        DateTime          @default(now()) @map("creado_en") @db.Timestamptz(3)
   actualizadoEn   DateTime          @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(3)
@@ -419,6 +428,8 @@ model OrdenCompraItem {
   productoId        String   @map("producto_id") @db.Uuid
   alertaId          String?  @map("alerta_id") @db.Uuid
   cantidad          Int
+  /// Suma de las entregas registradas; puede superar lo pedido.
+  cantidadRecibida  Int      @default(0) @map("cantidad_recibida")
   costoUnitarioNeto Decimal? @map("costo_unitario_neto") @db.Decimal(14, 2)
 
   comercio Comercio    @relation(fields: [comercioId], references: [id])
@@ -435,6 +446,7 @@ enum EstadoOrdenCompra {
   BORRADOR
   CONFIRMADA
   ENVIADA
+  RECIBIDA
   CANCELADA
 
   @@map("estado_orden_compra")
@@ -679,4 +691,87 @@ model CambioPlan {
 
   @@index([comercioId, creadoEn(sort: Desc), id(sort: Desc)])
   @@map("cambio_plan")
+}
+
+/// Canal por el que entró un movimiento (CP-10.11).
+enum CanalVenta {
+  LOCAL
+  TIENDANUBE
+
+  @@map("canal_venta")
+}
+
+/// Situación de un pedido de la tienda online. PENDIENTE: sin pagar, sólo reserva stock.
+enum EstadoPedidoTienda {
+  PENDIENTE
+  REGISTRADO
+  REVISAR
+  ANULADO
+
+  @@map("estado_pedido_tienda")
+}
+
+/// Tienda de Tienda Nube conectada al comercio (HU-20). El token va cifrado (AES-256-GCM).
+model TiendaNube {
+  id                String    @id @default(uuid()) @db.Uuid
+  comercioId        String    @unique @map("comercio_id") @db.Uuid
+  /// Quién la conectó: figura como autor de las ventas online.
+  usuarioId         String    @map("usuario_id") @db.Uuid
+  storeId           String    @unique @map("store_id") @db.VarChar(32)
+  nombre            String    @db.VarChar(200)
+  tokenCifrado      String    @map("token_cifrado")
+  /// El dueño lo activa después de ver las diferencias: hasta ahí no se pisa el stock de la tienda.
+  enviaStock        Boolean   @default(false) @map("envia_stock")
+  variosDepositos   Boolean   @default(false) @map("varios_depositos")
+  /// Tienda Nube rechazó el token: hay que volver a conectar.
+  sinAcceso         Boolean   @default(false) @map("sin_acceso")
+  soloEnTienda      String[]  @default([]) @map("solo_en_tienda")
+  repetidos         String[]  @default([])
+  conectadaEn       DateTime  @default(now()) @map("conectada_en") @db.Timestamptz(3)
+  sincronizadaHasta DateTime? @map("sincronizada_hasta") @db.Timestamptz(3)
+
+  comercio Comercio @relation(fields: [comercioId], references: [id])
+  usuario  Usuario  @relation(fields: [usuarioId], references: [id])
+
+  @@map("tienda_nube")
+}
+
+/// Vínculo entre un producto y su variante en la tienda, por SKU (RN-05).
+model TiendaNubeVariante {
+  id               String @id @default(uuid()) @db.Uuid
+  comercioId       String @map("comercio_id") @db.Uuid
+  productoId       String @unique @map("producto_id") @db.Uuid
+  tiendaProductoId String @map("tienda_producto_id") @db.VarChar(32)
+  varianteId       String @map("variante_id") @db.VarChar(32)
+  /// Último stock leído o enviado; null es stock sin límite.
+  stockEnTienda    Int?   @map("stock_en_tienda")
+
+  comercio Comercio @relation(fields: [comercioId], references: [id])
+  producto Producto @relation(fields: [productoId], references: [id])
+
+  @@unique([comercioId, varianteId])
+  @@map("tienda_nube_variante")
+}
+
+/// Pedido de la tienda online, sin datos del comprador.
+model TiendaNubePedido {
+  id                  String             @id @default(uuid()) @db.Uuid
+  comercioId          String             @map("comercio_id") @db.Uuid
+  orderId             String             @map("order_id") @db.VarChar(32)
+  numero              String             @db.VarChar(32)
+  estado              EstadoPedidoTienda @default(PENDIENTE)
+  motivo              String?            @db.VarChar(300)
+  lineas              Json
+  /// Ventas vigentes de este pedido.
+  movimientoIds       String[]           @default([]) @map("movimiento_ids") @db.Uuid
+  /// Cuántas veces se registró: distingue las claves si el pedido se edita.
+  registros           Int                @default(0)
+  actualizadoEnTienda DateTime           @map("actualizado_en_tienda") @db.Timestamptz(3)
+  creadoEn            DateTime           @default(now()) @map("creado_en") @db.Timestamptz(3)
+
+  comercio Comercio @relation(fields: [comercioId], references: [id])
+
+  @@unique([comercioId, orderId])
+  @@index([comercioId, estado])
+  @@map("tienda_nube_pedido")
 }

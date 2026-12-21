@@ -85,6 +85,8 @@ export class ItemOrdenDto {
   @ApiProperty({ type: ProductoOrdenDto }) producto!: ProductoOrdenDto;
   @ApiProperty({ nullable: true, type: String, format: 'uuid' }) alertaId!: string | null;
   @ApiProperty({ example: 64 }) cantidad!: number;
+  @ApiProperty({ example: 0, description: 'Suma de las entregas registradas' })
+  cantidadRecibida!: number;
   @ApiProperty({ nullable: true, type: String, example: '2000.00' })
   costoUnitarioNeto!: string | null;
   @ApiProperty({ nullable: true, type: String, example: '128000.00' }) subtotal!: string | null;
@@ -127,6 +129,7 @@ export class OrdenCompraDto {
   @ApiProperty({ nullable: true, type: String }) confirmadaEn!: string | null;
   @ApiProperty({ nullable: true, type: String }) enviadaEn!: string | null;
   @ApiProperty({ nullable: true, type: String }) enviadaA!: string | null;
+  @ApiProperty({ nullable: true, type: String }) recibidaEn!: string | null;
   @ApiProperty({ nullable: true, type: String }) canceladaEn!: string | null;
   @ApiProperty() creadoEn!: string;
   @ApiProperty() actualizadoEn!: string;
@@ -192,4 +195,19 @@ export class ConfirmarOrdenBodyDto {
     description: 'Canal elegido por el dueño; sin indicarlo, el que corresponde al proveedor',
   })
   canal?: CanalProveedor;
+}
+
+export class ItemRecepcionBodyDto {
+  @ApiProperty({ format: 'uuid' }) productoId!: string;
+  @ApiProperty({ example: 40, minimum: 0 }) cantidad!: number;
+}
+
+export class RecepcionOrdenBodyDto {
+  @ApiProperty({ description: '`actualizadoEn` de la orden que se está viendo' })
+  actualizadoEn!: string;
+  @ApiProperty({ type: ItemRecepcionBodyDto, isArray: true }) items!: ItemRecepcionBodyDto[];
+  @ApiPropertyOptional({ description: 'Pasa el costo de la orden al costo de los productos' })
+  actualizarCostos?: boolean;
+  @ApiPropertyOptional({ description: 'Lo que falta no va a llegar: cierra la orden' })
+  cerrar?: boolean;
 }

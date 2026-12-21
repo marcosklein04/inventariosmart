@@ -160,6 +160,20 @@ describe('user-roles: permisos, invitaciones y plan (e2e)', () => {
     await me(luis).expect(200);
   });
 
+  it('CP-11.7c en plan FREE no se reactiva a nadie por encima del límite', async () => {
+    const plan = (p: 'FREE' | 'PRO') =>
+      t.prisma.comoSistema((tx) =>
+        tx.comercio.update({ where: { id: comercioId }, data: { plan: p } }),
+      );
+    const cambiar = (activo: boolean) =>
+      t.http().patch(`/api/v1/users/${anaId}`).set(auth(duenio)).send({ activo });
+    await cambiar(false).expect(200);
+    await plan('FREE');
+    expect((await cambiar(true).expect(402)).body.code).toBe('PLAN_REQUERIDO');
+    await plan('PRO');
+    await cambiar(true).expect(200);
+  });
+
   it('CP-11.3d el único dueño activo no puede degradarse ni darse de baja', async () => {
     const yo = await me(duenio).expect(200);
     const r1 = await t

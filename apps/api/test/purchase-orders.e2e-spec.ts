@@ -463,9 +463,8 @@ describe('purchase-orders: órdenes de compra en modo copiloto (e2e)', () => {
     expect(mailer.enviados.filter((c) => c.para.includes('compras@sur.test'))).toHaveLength(1);
   }, 120_000);
 
-  it('CP-07.2d una orden confirmada no se edita ni se cancela', async () => {
+  it('CP-07.2d una orden confirmada no se edita', async () => {
     await editar(ordenId, { notas: 'x' }).expect(409);
-    await cancelar(ordenId).expect(409);
     const o = (await obtener(ordenId).expect(200)).body;
     expect(o.estado).toBe('ENVIADA');
     expect(o.notas).toBeNull();
@@ -817,6 +816,128 @@ describe('purchase-orders: órdenes de compra en modo copiloto (e2e)', () => {
       expect(r.body.texto.split('\n')).toContain(cuerpo[cuerpo.length - 1]);
       // El texto completo sigue en la orden.
       expect(r.body.texto).toContain('LARGO-149');
+    }, 120_000);
+  });
+
+  describe('recepción y cancelación después de confirmar', () => {
+    const recibir = (id: string, body: object, quien = duenioA) =>
+      t.http().post(`/api/v1/purchase-orders/${id}/receive`).set(auth(quien)).send(body);
+    const producto = async (id: string) =>
+      (await t.http().get(`/api/v1/products/${id}`).set(auth(duenioA)).expect(200)).body;
+    const ordenConfirmada = async (items: { productoId: string; cantidad: number }[]) => {
+      const o = await crear({ proveedorId: prov['norte'], items }).expect(201);
+      return (await confirmar(o.body.id).expect(200)).body;
+    };
+    const activasDe = async (productoId: string) =>
+      (
+        await t.http().get('/api/v1/alerts?estado=ACTIVA').set(auth(duenioA)).expect(200)
+      ).body.items.filter((x: { producto: { id: string } }) => x.producto.id === productoId);
+    let a: string;
+    let b: string;
+
+    beforeAll(async () => {
+      a = await crearProducto('RX-A', { stockFinal: 1, vendidas: 30, principal: prov['norte'] });
+      b = await crearProducto('RX-B', { stockFinal: 1, vendidas: 30, principal: prov['norte'] });
+      await cargarPrecio(prov['norte']!, a, '750.00');
+      await t.prisma.comoSistema((tx) =>
+        tx.producto.update({ where: { id: a }, data: { costoReposicion: 100 } }),
+      );
+      await t.http().post('/api/v1/alerts/recalculate').set(auth(duenioA)).expect(200);
+    }, 120_000);
+
+    it('CP-07.7 / CP-07.7b entrega parcial, sin duplicar, y después el resto', async () => {
+      const o = await ordenConfirmada([
+        { productoId: a, cantidad: 10 },
+        { productoId: b, cantidad: 5 },
+      ]);
+      const entrega = {
+        actualizadoEn: o.actualizadoEn,
+        items: [{ productoId: a, cantidad: 4 }],
+        actualizarCostos: true,
+      };
+      // Doble clic: la segunda ve que la orden ya cambió.
+      const dos = await Promise.all([recibir(o.id, entrega), recibir(o.id, entrega)]);
+      expect(dos.map((r) => r.status).sort()).toEqual([200, 409]);
+      const parcial = (await obtener(o.id).expect(200)).body;
+      expect(parcial.estado).toBe('CONFIRMADA');
+      const recibidas = (orden: {
+        items: { producto: { id: string }; cantidadRecibida: number }[];
+      }) => Object.fromEntries(orden.items.map((i) => [i.producto.id, i.cantidadRecibida]));
+      expect(recibidas(parcial)).toEqual({ [a]: 4, [b]: 0 });
+      expect(await producto(a)).toMatchObject({ stockActual: 5, costoReposicion: '750.00' });
+
+      const movs = await t
+        .http()
+        .get(`/api/v1/movements?productoId=${a}&tipo=INGRESO&limit=1`)
+        .set(auth(duenioA))
+        .expect(200);
+      expect(movs.body.items[0]).toMatchObject({
+        cantidad: 4,
+        motivo: 'COMPRA',
+        observacion: `Recepción de ${o.numero}`,
+      });
+
+      await cancelar(o.id).expect(409);
+      const final = await recibir(o.id, {
+        actualizadoEn: parcial.actualizadoEn,
+        items: [
+          { productoId: a, cantidad: 6 },
+          { productoId: b, cantidad: 7 },
+        ],
+      }).expect(200);
+      expect(final.body.estado).toBe('RECIBIDA');
+      expect(final.body.recibidaEn).toBeTruthy();
+      expect(recibidas(final.body)).toEqual({ [a]: 10, [b]: 7 });
+      expect((await producto(b)).stockActual).toBe(8);
+      await recibir(o.id, { ...entrega, actualizadoEn: final.body.actualizadoEn }).expect(409);
+    }, 120_000);
+
+    it('CP-07.7c lo que falta no llega: se cierra y el producto vuelve a alertar', async () => {
+      const c = await crearProducto('RX-C', { stockFinal: 1, vendidas: 30 });
+      await t.http().post('/api/v1/alerts/recalculate').set(auth(duenioA)).expect(200);
+      const o = await ordenConfirmada([{ productoId: c, cantidad: 40 }]);
+      expect(await activasDe(c)).toHaveLength(0);
+      const r = await recibir(o.id, {
+        actualizadoEn: o.actualizadoEn,
+        items: [],
+        cerrar: true,
+      }).expect(200);
+      expect(r.body.estado).toBe('RECIBIDA');
+      expect((await producto(c)).stockActual).toBe(1);
+      expect(await activasDe(c)).toHaveLength(1);
+    }, 120_000);
+
+    it('CP-07.7d datos inválidos y permisos', async () => {
+      const o = await ordenConfirmada([{ productoId: a, cantidad: 3 }]);
+      const base = { actualizadoEn: o.actualizadoEn };
+      await recibir(o.id, { ...base, items: [] }).expect(400);
+      await recibir(o.id, { ...base, items: [{ productoId: a, cantidad: -1 }] }).expect(400);
+      await recibir(o.id, { ...base, items: [{ productoId: b, cantidad: 1 }] }).expect(400);
+      const uno = { ...base, items: [{ productoId: a, cantidad: 1 }] };
+      await recibir(o.id, uno, contador).expect(403);
+      await recibir(o.id, uno, empleada).expect(403);
+      await recibir(o.id, uno, duenioB).expect(404);
+      expect((await obtener(o.id).expect(200)).body.items[0].cantidadRecibida).toBe(0);
+    }, 120_000);
+
+    it('CP-07.7e cancelar una orden ya confirmada reabre las alertas', async () => {
+      const d = await crearProducto('RX-D', { stockFinal: 1, vendidas: 30 });
+      await t.http().post('/api/v1/alerts/recalculate').set(auth(duenioA)).expect(200);
+      const o = await ordenConfirmada([{ productoId: d, cantidad: 40 }]);
+      const r = await cancelar(o.id).expect(200);
+      expect(r.body.estado).toBe('CANCELADA');
+      expect(await activasDe(d)).toHaveLength(1);
+    }, 120_000);
+
+    it('CP-07.7f confirmar y cancelar a la vez nunca deja una orden cancelada como enviada', async () => {
+      const o = await crear({
+        proveedorId: prov['sur'],
+        items: [{ productoId: a, cantidad: 1 }],
+      }).expect(201);
+      await Promise.all([confirmar(o.body.id), cancelar(o.body.id)]);
+      const final = (await obtener(o.body.id).expect(200)).body;
+      expect(final.estado).toBe('CANCELADA');
+      expect(final.canceladaEn).toBeTruthy();
     }, 120_000);
   });
 });

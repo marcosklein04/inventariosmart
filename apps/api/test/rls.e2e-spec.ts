@@ -20,6 +20,9 @@ const TABLA: Record<string, string> = {
   Conversacion: 'conversacion',
   MensajeAsistente: 'mensaje_asistente',
   CambioPlan: 'cambio_plan',
+  TiendaNube: 'tienda_nube',
+  TiendaNubeVariante: 'tienda_nube_variante',
+  TiendaNubePedido: 'tienda_nube_pedido',
 };
 
 describe('aislamiento entre comercios (e2e)', () => {

@@ -78,3 +78,8 @@ El sistema SHALL impedir que un comercio con plan FREE tenga más de 1 usuario, 
 - **GIVEN** el mismo comercio con plan PRO
 - **WHEN** el DUENIO invita a otro usuario
 - **THEN** la invitación se crea (CP-11.3)
+
+#### Scenario: CP-11.7c Reactivar por encima del límite
+- **GIVEN** un comercio que bajó a FREE con un usuario dado de baja
+- **WHEN** el DUENIO intenta reactivarlo
+- **THEN** la API responde 402 `PLAN_REQUERIDO` y sigue inactivo
