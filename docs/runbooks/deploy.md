@@ -8,9 +8,9 @@ PostgreSQL está en el mismo servidor y no se publica a internet. Sin Docker. Lo
 
 ## Antes de empezar
 
-1. En Cloudflare: registro **A** `inventario` con la IP del VPS, en **Proxied** (nube naranja), y en **SSL/TLS** el modo
-   **Full (strict)**. Con **Flexible** la web entra en un bucle de redirecciones. nginx toma la IP real del cliente de la
-   cabecera de Cloudflare; si algún día cambian sus rangos (cloudflare.com/ips), actualizarlos en `deploy/nginx.conf`.
+1. En Cloudflare: registro **A** `inventario` con la IP del VPS, en **Proxied** (nube naranja). nginx toma la IP real del
+   cliente de la cabecera de Cloudflare; si algún día cambian sus rangos (cloudflare.com/ips), actualizarlos en
+   `deploy/nginx.conf`.
 2. En Firebase: **Authentication → Settings → Dominios autorizados**, agregar `inventario.softstudio.com.ar`. Sin esto
    el login con Google falla con `auth/unauthorized-domain`.
 3. En el VPS: 2 GB de memoria libres o más para compilar, y:
@@ -63,6 +63,10 @@ sudo bash deploy/actualizar.sh
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d inventario.softstudio.com.ar
 ```
+
+El dominio está en **SSL/TLS Flexible**, que con la redirección a HTTPS de certbot entra en un bucle. Apenas termina
+certbot, crear en Cloudflare **Rules → Configuration Rules** una regla para el hostname `inventario.softstudio.com.ar` con
+**SSL: Full (strict)**. Así no cambia el modo de los demás sitios.
 
 Verificar que `https://inventario.softstudio.com.ar/api/v1/health` responda `"db":"ok"`, entrar a la web, recargar una
 pantalla interna y probar el respaldo: `sudo -u inventario bash deploy/respaldo.sh`.
