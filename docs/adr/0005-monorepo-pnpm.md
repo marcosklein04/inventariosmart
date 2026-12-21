@@ -24,5 +24,5 @@ Flutter vive en `apps/mobile` sin participar del workspace de Node; comparte `do
 ## Consecuencias
 
 - Una CI (`.github/workflows/ci.yml`) valida todo en cada pull request.
-- Render construye la API con el Dockerfile desde la raíz del repositorio; Vercel usa `apps/web` como root directory.
+- Render construye la API con el Dockerfile desde la raíz del repositorio; la web se compila a archivos estáticos en `apps/web/dist` y se sirve desde un VPS.
 - pnpm 12 exige aprobar explícitamente los scripts de instalación (`allowBuilds` en `pnpm-workspace.yaml`).

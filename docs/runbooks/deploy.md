@@ -7,10 +7,10 @@
    - `DATABASE_URL`: cadena _pooled_ de la rama `production` de Neon.
    - `DIRECT_URL`: cadena directa de la misma rama (la usa `prisma migrate deploy` al arrancar).
    - `FIREBASE_SERVICE_ACCOUNT_JSON`: service account en base64 (`firebase-admin.env` de la carpeta de secretos).
-   - `CORS_ORIGINS`: `https://<proyecto>.vercel.app,http://localhost:5173`.
+   - `CORS_ORIGINS`: `https://<dominio-web>,http://localhost:5173`.
    - `RESEND_API_KEY` (opcional, HU-06): API key de Resend para el correo de alertas de reposición; sin ella los envíos
      quedan en el log. `MAIL_FROM` (default `InventarioSmart <onboarding@resend.dev>`: sin dominio verificado sólo
-     entrega a la casilla del dueño de la cuenta Resend) y `WEB_URL` (enlace de los correos).
+     entrega a la casilla del dueño de la cuenta Resend) y `WEB_URL` (enlace de los correos; sin definirla apuntan a `localhost`).
    - `ANTHROPIC_API_KEY` (opcional, HU-08): clave de la API de Anthropic para el asistente; es paga por uso. Sin ella
      el asistente responde 503 y el resto de la API funciona igual. `ANTHROPIC_MODEL` (default `claude-sonnet-5`) y
      `ASISTENTE_LIMITE_DIARIO` (default 50 mensajes por día por comercio).
@@ -20,21 +20,23 @@
 
 Limitación del plan Free: el servicio se suspende tras 15 minutos sin tráfico y la primera respuesta tarda entre 30 y 50 segundos. Para una demo, abrir `/api/v1/health` un minuto antes.
 
-## Web en Vercel
+## Web en el VPS
 
-1. En Vercel el proyecto ya está vinculado al repositorio. En **Settings → General**:
-   - **Root Directory:** `apps/web`.
-   - **Framework Preset:** Vite. Build command `pnpm build`, output `dist` (los detecta solo).
-   - Activar **Include source files outside of the Root Directory** para que el workspace de pnpm resuelva `packages/*`.
-2. **Settings → Environment Variables**: todas las de `apps/web/.env.example` con los valores reales. `VITE_API_URL` = URL de Render.
-3. **Deployments → Redeploy**.
-4. En Firebase: **Authentication → Settings → Dominios autorizados**, agregar el dominio de Vercel. Sin esto el login con Google falla con `auth/unauthorized-domain`.
-5. En Render: agregar el dominio de Vercel a `CORS_ORIGINS` y redesplegar.
-6. Verificar: abrir la web, iniciar sesión con Google y comprobar que la pantalla muestra el email devuelto por `GET /api/v1/me`.
+La web son archivos estáticos: el servidor sólo tiene que entregarlos por HTTPS.
 
-## Previews de Vercel contra la rama `dev` de Neon
+1. Completar `apps/web/.env` según `.env.example`. Los valores se fijan al compilar; si cambian, hay que recompilar.
+2. `pnpm install --frozen-lockfile && pnpm --filter "@inventariosmart/web..." build`, y copiar `apps/web/dist` al VPS.
+3. En nginx, toda ruta que no sea un archivo tiene que devolver `index.html`; si no, recargar `/productos` da 404:
 
-En Vercel, **Environment Variables → Preview**: `VITE_API_URL` puede apuntar al mismo servicio de Render (la API no tiene entorno de preview en el plan Free). La rama `dev` de Neon se usa desde la máquina local y desde CI.
+   ```nginx
+   root /var/www/inventariosmart;
+   location / { try_files $uri $uri/ /index.html; }
+   ```
+
+4. HTTPS con certificado válido (por ejemplo, certbot).
+5. En Firebase: **Authentication → Settings → Dominios autorizados**, agregar el dominio. Sin esto el login con Google falla con `auth/unauthorized-domain`.
+6. En la API: `CORS_ORIGINS` y `WEB_URL` con `https://<dominio-web>`, y reiniciarla.
+7. Verificar: abrir la web, iniciar sesión con Google y recargar una pantalla interna.
 
 ## Cambiar el plan de un comercio
 
@@ -47,7 +49,7 @@ El `PlanGuard` lee el plan en cada request: el cambio aplica sin reiniciar la AP
 ## Rollback
 
 - **Render:** Deployments → elegir el anterior → **Rollback**. Las migraciones son aditivas; no hace falta revertirlas.
-- **Vercel:** Deployments → **Promote to Production** sobre el deployment anterior.
+- **Web:** volver a copiar el `dist` anterior al VPS; conviene guardar el último antes de reemplazarlo.
 - **Datos:** si se pierden o se corrompen datos, la recuperación es desde el respaldo diario cifrado (RNF-09):
   [restore.md](restore.md).
 

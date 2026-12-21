@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/router.dart';
+import '../../core/config.dart';
 import '../../core/modelos/me.dart';
 
 /// Una pantalla a la que se llega desde "Más".
@@ -87,4 +88,4 @@ const tareasDeLaWeb = [
   'Usuarios y planes',
 ];
 
-const direccionWeb = 'inventariosmart0.vercel.app';
+const direccionWeb = AppConfig.webHost;

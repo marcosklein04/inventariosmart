@@ -26,4 +26,6 @@ services:
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false # service account en base64
       - key: CORS_ORIGINS
-        sync: false # https://<proyecto>.vercel.app,http://localhost:5173
+        sync: false # https://<dominio-web>,http://localhost:5173
+      - key: WEB_URL
+        sync: false # https://<dominio-web>, para los enlaces de los correos

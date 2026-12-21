@@ -14,9 +14,9 @@ describe('validateEnv', () => {
   it('separa CORS_ORIGINS por coma y recorta espacios', () => {
     const env = validateEnv({
       ...base,
-      CORS_ORIGINS: 'https://a.vercel.app, http://localhost:5173 ,',
+      CORS_ORIGINS: 'https://a.example, http://localhost:5173 ,',
     });
-    expect(env.CORS_ORIGINS).toEqual(['https://a.vercel.app', 'http://localhost:5173']);
+    expect(env.CORS_ORIGINS).toEqual(['https://a.example', 'http://localhost:5173']);
   });
 
   it('falla con un mensaje claro si falta DATABASE_URL', () => {

@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import 'config.dart';
 import 'formato.dart';
 import 'modelos/analisis.dart';
 
@@ -147,4 +148,4 @@ String fraseStockParado(TotalesStockParado t, int dias) {
 String detallePanelStockParado(int n) => 'en ${_productos(n)} sin ventas en 90 días';
 
 /// "Avisos" de plan (D6): los planes se cambian desde la web.
-const cambiarPlanEnLaWeb = 'Podés cambiar de plan desde la web: inventariosmart0.vercel.app';
+const cambiarPlanEnLaWeb = 'Podés cambiar de plan desde la web: ${AppConfig.webHost}';

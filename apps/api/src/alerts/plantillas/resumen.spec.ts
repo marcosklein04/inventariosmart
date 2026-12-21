@@ -21,7 +21,7 @@ describe('plantilla del resumen de alertas (HU-06 criterio 3)', () => {
   ];
 
   it('asunto, filas y enlace a la web', () => {
-    const c = armarResumen('Repuestos Carlos', alertas, 'https://inventariosmart0.vercel.app/');
+    const c = armarResumen('Repuestos Carlos', alertas, 'https://inventariosmart.example/');
     expect(c.asunto).toBe('InventarioSmart · 2 productos para reponer en Repuestos Carlos');
     expect(c.html).toContain('FA-220 · Filtro &lt;Aire&gt;');
     expect(c.html).toContain('>18<');
@@ -29,11 +29,11 @@ describe('plantilla del resumen de alertas (HU-06 criterio 3)', () => {
     expect(c.html).toContain('>56<');
     expect(c.html).toContain('se agota hoy');
     expect(c.html).toContain('Crítica');
-    expect(c.html).toContain('href="https://inventariosmart0.vercel.app/alertas"');
+    expect(c.html).toContain('href="https://inventariosmart.example/alertas"');
     expect(c.texto).toContain(
       '- FA-220 · Filtro <Aire>: stock 18, cobertura 9 días, sugerido 56 (Próxima al quiebre)',
     );
-    expect(c.texto).toContain('Ver alertas: https://inventariosmart0.vercel.app/alertas');
+    expect(c.texto).toContain('Ver alertas: https://inventariosmart.example/alertas');
   });
 
   it('singular con una sola alerta y cobertura desconocida', () => {

@@ -3,7 +3,7 @@
 **Cómo carga hoy la portada:**
 - `features/landing/LandingPage.tsx` es la portada y se baja con `React.lazy` (`features/publico/carga.tsx`) cuando `AuthGate` no encuentra sesión en `/`.
 - Usa Motion 13.5 con `LazyMotion domAnimation strict` (`features/publico/Animado.tsx`) en un chunk diferido de unos 83 KB (29 KB comprimido).
-- `apps/web/scripts/verificar-chunks.mjs` corre al final de `pnpm build`, también en el CI y en Vercel. Falla si Motion aparece en `index-*.js`.
+- `apps/web/scripts/verificar-chunks.mjs` corre al final de `pnpm build`, también en el CI. Falla si Motion aparece en `index-*.js`.
 - `vite.config.ts` no tiene `manualChunks`.
 
 **Las secciones que tocamos:**
@@ -290,7 +290,7 @@ Se hace con `m.*` o CSS, animando sólo `transform` y `opacity`. Con movimiento 
   - en los modos 3D no hay imagen provisoria: hasta que llega el canvas se ven el fondo y el panel;
   - en modo imagen, la caja del PNG del hero tiene que ser menor que el bloque del `h1`, para que no le gane el LCP;
   - se mide con Lighthouse sobre `vite preview`, en celular y compu, antes y después.
-  - **Medición del 16/10/2026** (Lighthouse 13.5.0, sólo rendimiento). "Antes" es la producción de Vercel y "después", el build local con `vite preview`, así que los números de red no son comparables uno a uno:
+  - **Medición del 16/10/2026** (Lighthouse 13.5.0, sólo rendimiento). "Antes" es la web publicada en esa fecha y "después", el build local con `vite preview`, así que los números de red no son comparables uno a uno:
 
     | | Performance | LCP | CLS | TBT | Elemento LCP |
     |---|---|---|---|---|---|
@@ -351,7 +351,7 @@ ADR 0023 suma la línea "Completada por ADR 0026".
 
 ## Migration Plan
 
-- **Deploy:** se publica como siempre, con un push a `main`: Vercel y el CI corren `pnpm build`, que incluye `verificar-chunks`.
+- **Deploy:** se publica como siempre, compilando la web con `pnpm build`, que incluye `verificar-chunks`.
 - **Rollback:**
   - revertir el commit;
   - como alternativa rápida, que `decidirModo` devuelva `imagen` para todos. La portada queda con las imágenes fijas sin tocar el resto.

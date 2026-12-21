@@ -123,7 +123,7 @@ pnpm dev
   "Más" con alertas, falta de stock, stock parado, órdenes de compra con WhatsApp y asistente según rol y plan; tema
   Sistema, Claro u Oscuro. Pestañas según rol (DUENIO: Inicio · Inventario · Movimiento · Más; EMPLEADO: Inventario ·
   Movimiento · Más; CONTADOR: Inicio · Más). Contra la API publicada: `flutter run --dart-define=API_URL=https://inventariosmart-api.onrender.com`.
-  APK de demo: `flutter build apk --release --dart-define=API_URL=https://inventariosmart-api.onrender.com`
+  APK de demo: `flutter build apk --release --dart-define=API_URL=https://inventariosmart-api.onrender.com --dart-define=WEB_HOST=<dominio-web>`
   (queda en `apps/mobile/build/app/outputs/flutter-apk/app-release.apk`, ignorado por git).
   Google en Android exige registrar la huella SHA-1 en Firebase → Configuración del proyecto → app Android
   (`cd apps/mobile/android && ./gradlew signingReport` muestra la de depuración) y volver a descargar `google-services.json`;
@@ -138,9 +138,9 @@ pnpm dev
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `apps/api/.env` | `DATABASE_URL`, `DIRECT_URL`, `FIREBASE_SERVICE_ACCOUNT_JSON` (base64), `CORS_ORIGINS`, `PORT`, `LOG_LEVEL`; opcionales `RESEND_API_KEY`, `MAIL_FROM`, `WEB_URL` (correo de alertas) y `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ASISTENTE_LIMITE_DIARIO` (asistente) | Neon / Firebase → Cuentas de servicio / Resend → API keys / Consola de Anthropic → API keys |
 | `apps/web/.env` | `VITE_API_URL`, `VITE_FIREBASE_*`                                                                                                                                                                                                                                    | Firebase → Configuración del proyecto → app web                                             |
-| `apps/mobile`   | `android/app/google-services.json` (ignorado por git); `--dart-define=API_URL`                                                                                                                                                                                       | Firebase → app Android                                                                      |
+| `apps/mobile`   | `android/app/google-services.json` (ignorado por git); `--dart-define=API_URL` y `WEB_HOST`                                                                                                                                                                          | Firebase → app Android                                                                      |
 
-Los valores reales viven fuera del repositorio (carpeta de secretos del desarrollador, panel de Render y de Vercel). Ningún `.env` se commitea.
+Los valores reales viven fuera del repositorio (carpeta de secretos del desarrollador, panel de Render y servidor de la web). Ningún `.env` se commitea.
 
 ## Scripts
 
@@ -171,6 +171,6 @@ Documentos de la cátedra (fuente de lo que se sube a la carpeta de Drive del pr
 ## Despliegue
 
 - **API:** Render (plan Free, Docker) desde `render.yaml`. Cada push a `main` redespliega y corre `prisma migrate deploy`.
-- **Web:** Vercel con root directory `apps/web`.
+- **Web:** archivos estáticos (`apps/web/dist`) servidos desde un VPS propio.
 - **Base:** Neon (rama `production` para la API, rama `dev` para previews y CI).
 - **CI:** GitHub Actions (`.github/workflows/ci.yml`): lint, formato, typecheck, tests, e2e contra PostgreSQL, build, verificación del contrato OpenAPI y análisis de Flutter.

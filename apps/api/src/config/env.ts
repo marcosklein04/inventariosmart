@@ -24,7 +24,7 @@ export const envSchema = z.object({
   RESEND_API_KEY: z.string().trim().optional(),
   MAIL_FROM: z.string().trim().min(3).default('InventarioSmart <onboarding@resend.dev>'),
   /** URL de la web publicada, para los enlaces de los correos. */
-  WEB_URL: z.string().url().default('https://inventariosmart0.vercel.app'),
+  WEB_URL: z.string().url().default('http://localhost:5173'),
   /** Fuentes públicas de indicadores económicos (HU-15); sin credenciales. */
   INDEC_API_URL: z.string().url().default('https://apis.datos.gob.ar/series/api'),
   BCRA_API_URL: z.string().url().default('https://api.bcra.gob.ar/estadisticas/v4.0'),
