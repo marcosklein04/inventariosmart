@@ -18,6 +18,16 @@ El sistema SHALL aceptar como credencial únicamente un ID token válido del pro
 - **WHEN** inicia sesión y consulta `GET /api/v1/me`
 - **THEN** la API responde 200 con la misma información que en CP-11.1
 
+#### Scenario: CP-11.1d Recuperar la contraseña
+- **GIVEN** una persona registrada con email y contraseña que no la recuerda
+- **WHEN** escribe su email en el login de la web y elige "¿Olvidaste tu contraseña?"
+- **THEN** recibe por correo un enlace para elegir otra, y el mensaje en pantalla es el mismo exista o no una cuenta con ese email
+
+#### Scenario: CP-11.1e Cambio de cuenta en la misma pestaña
+- **GIVEN** una persona que consultó datos de su comercio y cerró sesión
+- **WHEN** otra persona inicia sesión en la misma pestaña
+- **THEN** no ve en ningún momento datos del comercio anterior
+
 #### Scenario: CP-11.1c Sin token o token inválido
 - **GIVEN** una solicitud a cualquier endpoint de negocio
 - **WHEN** no incluye token, o el token está vencido o alterado

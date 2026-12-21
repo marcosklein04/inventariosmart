@@ -17,6 +17,9 @@ class AuthRepositoryFalso implements AuthRepository {
   /// Código de error a simular en Google.
   final String? fallaGoogle;
 
+  /// Lo que responde [comprobarVerificacion].
+  bool emailVerificado = false;
+
   final List<String> llamadas = [];
 
   /// Como Firebase: emite el estado actual al suscribirse y después cada cambio.
@@ -57,6 +60,15 @@ class AuthRepositoryFalso implements AuthRepository {
     if (fallaGoogle != null) throw AuthException(fallaGoogle!, mensajeFirebase(fallaGoogle!));
     _entrar(usuaria);
   }
+
+  @override
+  Future<void> restablecerContrasena(String email) async => llamadas.add('restablecer:$email');
+
+  @override
+  Future<void> enviarVerificacion() async => llamadas.add('verificacion');
+
+  @override
+  Future<bool> comprobarVerificacion() async => emailVerificado;
 
   @override
   Future<void> cerrarSesion() async {

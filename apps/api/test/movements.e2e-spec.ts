@@ -145,6 +145,34 @@ describe('stock-movements: movimientos de stock (e2e)', () => {
     ventaId = res.body.id;
   });
 
+  it('CP-10.10 la venta conserva el costo y el IVA del momento, y la API no los expone', async () => {
+    const p = await crearProducto(duenioA, { codigo: 'FOTO-1', nombre: 'Foto', stockInicial: 5 });
+    const res = await registrar(empleada, {
+      tipo: 'VENTA',
+      productoId: p.id,
+      cantidad: 1,
+    }).expect(201);
+    expect(Object.keys(res.body)).not.toContain('costoUnitario');
+    const costoAlVender = (
+      await t.http().get(`/api/v1/products/${p.id}`).set(auth(duenioA)).expect(200)
+    ).body as { costoReposicion: string; alicuotaIva: string };
+    await t
+      .http()
+      .patch(`/api/v1/products/${p.id}`)
+      .set(auth(duenioA))
+      .send({ costoReposicion: 9999, alicuotaIva: 10.5 })
+      .expect(200);
+
+    const movs = await t.prisma.comoSistema((tx) =>
+      tx.movimiento.findMany({ where: { productoId: p.id } }),
+    );
+    const venta = movs.find((m) => m.tipo === 'VENTA')!;
+    expect(Number(venta.costoUnitario)).toBe(Number(costoAlVender.costoReposicion));
+    expect(Number(venta.costoUnitario)).not.toBe(9999);
+    expect(Number(venta.alicuotaIva)).toBe(Number(costoAlVender.alicuotaIva));
+    expect(movs.find((m) => m.tipo === 'INGRESO')!.costoUnitario).toBeNull();
+  });
+
   it('CP-10.2 el stock del producto refleja la venta de inmediato', async () => {
     expect(await stockDe(filtroId)).toBe(45);
     const res = await t

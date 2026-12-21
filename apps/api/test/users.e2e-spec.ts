@@ -62,6 +62,15 @@ describe('user-roles: permisos, invitaciones y plan (e2e)', () => {
     expect(res.body.code).toBe('CONFLICTO');
   });
 
+  it('CP-11.3g sin verificar el email no se toma la invitación', async () => {
+    // Quien conoce el email invitado puede crear una cuenta de Firebase con él.
+    const intrusa = { token: `simnv:uid-intrusa-${ana.uid}:${ana.email}` };
+    const res = await me(intrusa).expect(409);
+    expect(res.body.code).toBe('EMAIL_SIN_VERIFICAR');
+    const lista = await t.http().get('/api/v1/users').set(auth(duenio)).expect(200);
+    expect(lista.body.find((u: { id: string }) => u.id === anaId).estado).toBe('INVITADO');
+  });
+
   it('CP-11.3b la invitada entra al comercio que la invitó, no crea uno nuevo', async () => {
     const res = await me(ana).expect(200);
     expect(res.body.comercio.id).toBe(comercioId);

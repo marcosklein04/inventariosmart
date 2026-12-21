@@ -6,12 +6,17 @@ Registro inmutable de los movimientos de stock del comercio (ventas, ingresos de
 ## Requirements
 
 ### Requirement: Registro de movimiento
-El sistema SHALL permitir a DUENIO y EMPLEADO registrar un movimiento de stock indicando tipo (`VENTA`, `INGRESO` o `AJUSTE`), producto, cantidad, fecha (por defecto el momento del registro; nunca futura), motivo y observación, y SHALL guardar en el movimiento el usuario que lo registró, el efecto sobre el stock y el stock resultante del producto (HU-10 criterio 1, RF-13). Una `VENTA` SHALL guardar además el precio unitario de venta vigente del producto en ese momento. Cada campo inválido SHALL responder 400 `VALIDACION` con el detalle por campo.
+El sistema SHALL permitir a DUENIO y EMPLEADO registrar un movimiento de stock indicando tipo (`VENTA`, `INGRESO` o `AJUSTE`), producto, cantidad, fecha (por defecto el momento del registro; nunca futura), motivo y observación, y SHALL guardar en el movimiento el usuario que lo registró, el efecto sobre el stock y el stock resultante del producto (HU-10 criterio 1, RF-13). Una `VENTA` SHALL guardar además el precio unitario de venta, el costo de reposición y la alícuota de IVA vigentes del producto en ese momento; las ventas anteriores al 21/12/2026 quedan sin costo ni alícuota. Cada campo inválido SHALL responder 400 `VALIDACION` con el detalle por campo.
 
 #### Scenario: CP-10.1 Venta registrada con sus datos
 - **GIVEN** un producto `FA-220` con `stockActual` 47 y `precioVenta` 3900.00
 - **WHEN** un EMPLEADO envía `POST /api/v1/movements` con `tipo: "VENTA"`, `productoId`, `cantidad: 2` y sin fecha
 - **THEN** la API responde 201 con el movimiento: `tipo: "VENTA"`, `cantidad: 2`, `efectoStock: -2`, `stockResultante: 45`, `precioUnitario: "3900.00"`, `fecha` igual al momento del registro, `usuario` con el nombre del empleado y el `producto` con código y nombre
+
+#### Scenario: CP-10.10 La venta conserva el costo y el IVA del momento
+- **GIVEN** una venta registrada
+- **WHEN** después cambian el costo y la alícuota del producto
+- **THEN** la venta conserva los valores del momento, ninguna respuesta de movimientos los muestra y la rentabilidad se sigue calculando con el costo vigente (RN-08)
 
 #### Scenario: CP-10.1b Ingreso de mercadería
 - **GIVEN** el mismo producto con `stockActual` 45

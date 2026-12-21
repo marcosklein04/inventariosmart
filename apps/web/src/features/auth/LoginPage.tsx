@@ -1,26 +1,14 @@
 import { BellRing, LogIn, ShoppingCart, TrendingUp } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { useAuth } from '@/lib/auth';
+import { mensajeFirebase, useAuth } from '@/lib/auth';
+import { Aviso } from '@/ui/Aviso';
 import { GraficaBarras } from '@/ui/GraficaBarras';
 import { Logo } from '@/ui/Logo';
 import { Animado } from '@/features/publico/Animado';
 import { FondoAnimado } from '@/features/publico/FondoAnimado';
 import { Escalonado, Item, Revelar } from '@/features/publico/Revelar';
 import { TarjetaInclinable } from '@/features/publico/TarjetaInclinable';
-
-const MENSAJES: Record<string, string> = {
-  'auth/invalid-credential': 'El email o la contraseña no son correctos.',
-  'auth/invalid-email': 'El email no tiene un formato válido.',
-  'auth/popup-closed-by-user': 'Cerraste la ventana de Google antes de terminar.',
-  'auth/too-many-requests': 'Demasiados intentos. Esperá unos minutos y volvé a probar.',
-};
-
-function mensajeDeError(err: unknown): string {
-  const code =
-    typeof err === 'object' && err && 'code' in err ? String((err as { code: unknown }).code) : '';
-  return MENSAJES[code] ?? 'No pudimos iniciar sesión. Intentá de nuevo.';
-}
 
 const BENEFICIOS = [
   { Icono: TrendingUp, titulo: 'Margen real', texto: 'Bruto y neto por producto, sin IVA.' },
@@ -33,11 +21,12 @@ const BENEFICIOS = [
 ];
 
 export function LoginPage() {
-  const { user, cargando, loginConGoogle, loginConEmail } = useAuth();
+  const { user, cargando, loginConGoogle, loginConEmail, restablecerContrasena } = useAuth();
   const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   if (cargando) return null;
@@ -48,11 +37,12 @@ export function LoginPage() {
 
   const ejecutar = async (fn: () => Promise<void>) => {
     setError(null);
+    setAviso(null);
     setEnviando(true);
     try {
       await fn();
     } catch (err) {
-      setError(mensajeDeError(err));
+      setError(mensajeFirebase(err, 'No pudimos completar la operación. Intentá de nuevo.'));
     } finally {
       setEnviando(false);
     }
@@ -62,6 +52,14 @@ export function LoginPage() {
     e.preventDefault();
     void ejecutar(() => loginConEmail(email, password));
   };
+
+  const recuperar = () =>
+    void ejecutar(async () => {
+      await restablecerContrasena(email.trim());
+      setAviso(
+        'Si hay una cuenta con ese email, te mandamos un enlace para elegir otra contraseña. Revisá también el correo no deseado.',
+      );
+    });
 
   return (
     <Animado>
@@ -107,6 +105,16 @@ export function LoginPage() {
                     placeholder="••••••••••"
                   />
                 </label>
+                <button
+                  type="button"
+                  className="text-xs font-semibold text-brand-3 hover:underline"
+                  disabled={enviando}
+                  onClick={recuperar}
+                >
+                  ¿Olvidaste tu contraseña?
+                </button>
+
+                {aviso && <Aviso tono="ok">{aviso}</Aviso>}
 
                 {error && (
                   <p

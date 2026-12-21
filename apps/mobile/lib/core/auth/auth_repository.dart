@@ -30,6 +30,14 @@ abstract class AuthRepository {
   Future<void> crearCuenta(String email, String password, String? nombre);
   Future<void> ingresarConGoogle();
   Future<void> cerrarSesion();
+
+  /// Manda el enlace para elegir otra contraseña. No revela si el email tiene cuenta.
+  Future<void> restablecerContrasena(String email);
+
+  Future<void> enviarVerificacion();
+
+  /// Consulta si el email ya se verificó; si es así, renueva el ID token para que la API lo vea.
+  Future<bool> comprobarVerificacion();
 }
 
 /// Se reemplaza en `main.dart` (Firebase) y en los tests (falso).

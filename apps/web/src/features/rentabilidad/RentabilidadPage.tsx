@@ -2,7 +2,7 @@ import { ETIQUETA_MOTIVO_RESUMEN, mesActual, type Mes } from '@inventariosmart/s
 import { Search, TrendingUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { mensajeDe } from '@/lib/api';
+import { api, mensajeDe } from '@/lib/api';
 import { formatearMes } from '@/lib/gastos';
 import { formatearPesos } from '@/lib/productos';
 import {
@@ -12,6 +12,7 @@ import {
   useResumenRentabilidad,
 } from '@/lib/rentabilidad';
 import { Aviso } from '@/ui/Aviso';
+import { BotonExcel } from '@/ui/BotonExcel';
 import { SelectorMes } from '@/ui/SelectorMes';
 
 /** Margen bruto y neto por producto y consolidado del mes (HU-03). DUENIO y CONTADOR. */
@@ -40,7 +41,18 @@ export function RentabilidadPage() {
             unidad vendida del mes (neto).
           </p>
         </div>
-        <SelectorMes valor={periodo} onChange={setPeriodo} />
+        <div className="flex flex-wrap items-center gap-2">
+          <BotonExcel
+            nombre={`rentabilidad-${periodo}`}
+            pedir={() =>
+              api.GET('/api/v1/export/profitability', {
+                params: { query: { periodo, q: q || undefined } },
+                parseAs: 'blob',
+              })
+            }
+          />
+          <SelectorMes valor={periodo} onChange={setPeriodo} />
+        </div>
       </header>
 
       <section className="space-y-3">

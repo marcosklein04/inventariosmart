@@ -14,9 +14,10 @@ export function useMe() {
     enabled: !!user,
     staleTime: 60_000,
     retry: (count, err) => {
-      // 401/403 no se reintentan: la sesión no sirve o el usuario fue dado de baja.
+      // 401/403/409 no se reintentan: la sesión no sirve, el usuario fue dado de baja o le falta
+      // verificar el email.
       const status = (err as { status?: number }).status ?? 0;
-      return status !== 401 && status !== 403 && count < 2;
+      return status !== 401 && status !== 403 && status !== 409 && count < 2;
     },
   });
 }

@@ -48,6 +48,11 @@ La app SHALL permitir iniciar sesión con email y contraseña y con Google sobre
 - **WHEN** entra a la pestaña "Más" y toca "Cerrar sesión"
 - **THEN** vuelve a la pantalla de acceso y al reabrir la app no hay sesión
 
+#### Scenario: CP-M.1j Recuperar la contraseña
+- **GIVEN** una persona que no recuerda su contraseña
+- **WHEN** escribe su email en la pantalla de acceso y toca "¿Olvidaste tu contraseña?"
+- **THEN** recibe por correo un enlace para elegir otra, y el mensaje en pantalla es el mismo exista o no una cuenta con ese email
+
 #### Scenario: CP-M.1i Sesión inválida o usuario dado de baja (CP-11.6)
 - **GIVEN** una usuaria con sesión abierta cuyo acceso fue dado de baja por el dueño
 - **WHEN** la app consulta la API y recibe una respuesta de no autenticado o sin permiso

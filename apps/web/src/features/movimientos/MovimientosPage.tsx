@@ -8,7 +8,7 @@ import {
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { mensajeDe } from '@/lib/api';
+import { api, mensajeDe } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import {
   ETIQUETA_TIPO_CLASE,
@@ -21,6 +21,7 @@ import {
 } from '@/lib/movimientos';
 import { useProducto } from '@/lib/productos';
 import { Aviso } from '@/ui/Aviso';
+import { BotonExcel } from '@/ui/BotonExcel';
 import { EstadoVacio } from '@/ui/EstadoVacio';
 
 type Chip = 'TODOS' | TipoMovimiento;
@@ -46,12 +47,13 @@ export function MovimientosPage() {
   const [hasta, setHasta] = useState('');
   const [aviso, setAviso] = useState<{ tono: 'ok' | 'error'; texto: string } | null>(null);
 
-  const movimientos = useMovimientos({
+  const filtros = {
     productoId,
     tipo: chip === 'TODOS' ? undefined : chip,
     desde: diaAIso(desde, 'inicio'),
     hasta: diaAIso(hasta, 'fin'),
-  });
+  };
+  const movimientos = useMovimientos(filtros);
   const anular = useAnularMovimiento();
   const items = movimientos.data?.pages.flatMap((p) => p.items) ?? [];
   const rangoInvalido = !!desde && !!hasta && hasta < desde;
@@ -86,12 +88,20 @@ export function MovimientosPage() {
             Ventas, ingresos y ajustes. Nada se borra: una corrección es una anulación.
           </p>
         </div>
-        {registra && (
-          <Link to={nuevoHref} className="btn btn-primary">
-            <Plus className="w-4 h-4" aria-hidden />
-            Registrar movimiento
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <BotonExcel
+            nombre="movimientos"
+            pedir={() =>
+              api.GET('/api/v1/export/movements', { params: { query: filtros }, parseAs: 'blob' })
+            }
+          />
+          {registra && (
+            <Link to={nuevoHref} className="btn btn-primary">
+              <Plus className="w-4 h-4" aria-hidden />
+              Registrar movimiento
+            </Link>
+          )}
+        </div>
       </header>
 
       <div className="flex flex-col md:flex-row md:items-center gap-3">

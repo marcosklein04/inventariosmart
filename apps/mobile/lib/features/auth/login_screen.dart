@@ -24,6 +24,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _crear = false;
   bool _enviando = false;
   String? _error;
+  String? _info;
 
   @override
   void dispose() {
@@ -37,6 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _correr(Future<void> Function() accion) async {
     setState(() {
       _error = null;
+      _info = null;
       _enviando = true;
     });
     ref.read(motivoCierreProvider.notifier).fijar(null);
@@ -69,6 +71,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     await _correr(() => _crear
         ? repo.crearCuenta(_email.text, _password.text, _nombre.text)
         : repo.ingresarConEmail(_email.text, _password.text));
+  }
+
+  Future<void> _recuperar() async {
+    if (!_email.text.contains('@')) {
+      setState(() => _error = 'Escribí tu email para mandarte el enlace.');
+      return;
+    }
+    await _correr(() async {
+      await ref.read(authRepositoryProvider).restablecerContrasena(_email.text);
+      if (!mounted) return;
+      setState(() => _info = 'Si hay una cuenta con ese email, te mandamos un enlace para elegir otra '
+          'contraseña. Revisá también el correo no deseado.');
+    });
   }
 
   Future<void> _enviarGoogle() => _correr(() => ref.read(authRepositoryProvider).ingresarConGoogle());
@@ -141,6 +156,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         decoration: const InputDecoration(labelText: 'Repetí la contraseña'),
                       ),
                     ],
+                    if (!_crear)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: _enviando ? null : _recuperar,
+                          child: const Text('¿Olvidaste tu contraseña?'),
+                        ),
+                      ),
+                    if (_info != null) ...[
+                      const SizedBox(height: 12),
+                      Aviso(_info!, tono: TonoAviso.ok),
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Aviso(_error!, tono: TonoAviso.error),
@@ -163,6 +190,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           : () => setState(() {
                                 _crear = !_crear;
                                 _error = null;
+                                _info = null;
                               }),
                       child: Text(_crear ? 'Ya tengo cuenta: ingresar' : 'No tengo cuenta: crear cuenta'),
                     ),

@@ -13,6 +13,11 @@ El sistema SHALL aceptar del DUENIO un archivo `.xlsx` o `.csv` de hasta 5.000 f
 - **WHEN** el DUENIO envía la planilla a `POST /api/v1/import/preview`
 - **THEN** la API responde 200 con `FA-220` como `ACTUALIZA`, `AM-1L` y `BI-09` como `NUEVO` (con `alicuotaIva` igual a la del comercio cuando falta) y `resumen: { total: 3, nuevos: 2, actualizan: 1, invalidas: 0, superaLimite: false }`, y el catálogo no cambió
 
+#### Scenario: CP-05.1b Columnas opcionales ausentes en un producto existente
+- **GIVEN** el producto `FA-220` activo con costo 2400, stock de seguridad 5, categoría "Filtros" e IVA 21, y una planilla que sólo trae código, nombre y precio (o deja vacías esas celdas)
+- **WHEN** el DUENIO pide la vista previa y la confirma
+- **THEN** la vista previa muestra los valores actuales de esos campos y la confirmación cambia sólo el nombre y el precio
+
 #### Scenario: CP-05.2 Errores detectados antes de confirmar
 - **GIVEN** una planilla con una fila sin nombre, otra con precio negativo, otra con stock "diez", otra con el código de un producto dado de baja y dos filas con el mismo código
 - **WHEN** solicita la vista previa

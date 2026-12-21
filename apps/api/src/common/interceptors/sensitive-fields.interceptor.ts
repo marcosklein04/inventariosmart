@@ -3,6 +3,7 @@ import {
   type ExecutionContext,
   Injectable,
   type NestInterceptor,
+  StreamableFile,
 } from '@nestjs/common';
 import { map, type Observable } from 'rxjs';
 import type { RequestWithUser } from '../decorators/current-user.decorator';
@@ -12,7 +13,11 @@ const SENSIBLE = /^(costo|margen)/i;
 
 export function omitirSensibles<T>(valor: T): T {
   if (Array.isArray(valor)) return valor.map(omitirSensibles) as T;
-  if (valor && typeof valor === 'object' && !(valor instanceof Date)) {
+  if (
+    valor &&
+    typeof valor === 'object' &&
+    !(valor instanceof Date || valor instanceof StreamableFile)
+  ) {
     const salida: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(valor as Record<string, unknown>)) {
       if (!SENSIBLE.test(k)) salida[k] = omitirSensibles(v);

@@ -84,7 +84,16 @@ export class ImportService {
 
     const existentes = await this.prisma.tenant.producto.findMany({
       where: { codigoNormalizado: { in: [...ultimaFilaPorCodigo.keys()] } },
-      select: { id: true, codigoNormalizado: true, activo: true, stockActual: true },
+      select: {
+        id: true,
+        codigoNormalizado: true,
+        activo: true,
+        stockActual: true,
+        costoReposicion: true,
+        stockSeguridad: true,
+        categoria: true,
+        alicuotaIva: true,
+      },
     });
     const porCodigo = new Map(existentes.map((p) => [p.codigoNormalizado, p]));
 
@@ -99,14 +108,20 @@ export class ImportService {
         stockActual: null,
         error: null,
       };
-      const parsed = this.validarFila(fila, celda, comercio.ivaDefault);
-      if (!parsed.ok) return { ...base, estado: 'INVALIDA', error: parsed.error };
       const normalizado = normalizarCodigo(codigo);
+      const existente = porCodigo.get(normalizado);
+      // Lo que la planilla no trae se conserva en los existentes (CP-05.1b).
+      const parsed = this.validarFila(fila, celda, {
+        costoReposicion: existente?.costoReposicion.toFixed(2) ?? '0',
+        stockSeguridad: existente?.stockSeguridad ?? 0,
+        categoria: existente?.categoria ?? '',
+        alicuotaIva: Number(existente?.alicuotaIva ?? comercio.ivaDefault),
+      });
+      if (!parsed.ok) return { ...base, estado: 'INVALIDA', error: parsed.error };
       const ultima = ultimaFilaPorCodigo.get(normalizado);
       if (ultima !== undefined && ultima !== numero) {
         return { ...base, estado: 'INVALIDA', error: `Código repetido: se usa la fila ${ultima}.` };
       }
-      const existente = porCodigo.get(normalizado);
       if (!existente) return { ...base, estado: 'NUEVO', datos: parsed.datos };
       if (!existente.activo) {
         return {
@@ -284,7 +299,12 @@ export class ImportService {
   private validarFila(
     fila: string[],
     celda: (fila: string[], campo: ColumnaImportacion) => string,
-    ivaDefault: Prisma.Decimal | string | number,
+    siFalta: {
+      costoReposicion: string;
+      stockSeguridad: number;
+      categoria: string;
+      alicuotaIva: number;
+    },
   ): { ok: true; datos: DatosFilaProducto } | { ok: false; error: string } {
     const texto = (campo: ColumnaImportacion) => celda(fila, campo);
     const monto = (campo: ColumnaImportacion, vacio: string | undefined) => {
@@ -292,15 +312,15 @@ export class ImportService {
       if (t === '') return vacio;
       return parsearMonto(t) ?? t; // el texto crudo hace fallar al esquema con su mensaje
     };
-    const entero = (campo: ColumnaImportacion) => {
+    const entero = (campo: ColumnaImportacion, vacio: number) => {
       const t = texto(campo);
-      if (t === '') return 0;
+      if (t === '') return vacio;
       return parsearEntero(t) ?? t;
     };
     const iva = texto('alicuotaIva');
     const alicuota =
       iva === ''
-        ? Number(ivaDefault)
+        ? siFalta.alicuotaIva
         : parsearMonto(iva) !== null
           ? Number(parsearMonto(iva))
           : iva;
@@ -308,10 +328,10 @@ export class ImportService {
       codigo: texto('codigo'),
       nombre: texto('nombre'),
       precioVenta: monto('precioVenta', undefined),
-      costoReposicion: monto('costoReposicion', '0'),
-      stockInicial: entero('stockInicial'),
-      stockSeguridad: entero('stockSeguridad'),
-      categoria: texto('categoria'),
+      costoReposicion: monto('costoReposicion', siFalta.costoReposicion),
+      stockInicial: entero('stockInicial', 0),
+      stockSeguridad: entero('stockSeguridad', siFalta.stockSeguridad),
+      categoria: texto('categoria') || siFalta.categoria,
       alicuotaIva: alicuota,
     });
     if (parsed.success) return { ok: true, datos: parsed.data };

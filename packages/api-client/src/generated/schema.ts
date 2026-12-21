@@ -634,6 +634,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/export/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar el inventario en Excel
+         * @description Mismos filtros que el listado. El rol EMPLEADO no recibe costos.
+         */
+        get: operations["ExportController_productos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar los movimientos en Excel
+         * @description Mismos filtros que el historial. Las ventas anuladas figuran, pero no suman.
+         */
+        get: operations["ExportController_movimientos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/export/profitability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descargar la rentabilidad del mes en Excel */
+        get: operations["ExportController_rentabilidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders/suggest": {
         parameters: {
             query?: never;
@@ -1146,7 +1203,7 @@ export interface components {
              * @example SIN_PERMISO
              * @enum {string}
              */
-            code: "NO_AUTENTICADO" | "SIN_PERMISO" | "PLAN_REQUERIDO" | "NO_ENCONTRADO" | "CONFLICTO" | "VALIDACION" | "ERROR_INTERNO";
+            code: "NO_AUTENTICADO" | "SIN_PERMISO" | "PLAN_REQUERIDO" | "NO_ENCONTRADO" | "CONFLICTO" | "EMAIL_SIN_VERIFICAR" | "VALIDACION" | "ERROR_INTERNO";
             /** @example No tenés permiso para realizar esta acción. */
             message: string;
             /** @description Detalle adicional: campo → mensaje, o planMinimo. */
@@ -5806,6 +5863,155 @@ export interface operations {
                 };
             };
             /** @description Sólo el DUENIO importa */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ExportController_productos: {
+        parameters: {
+            query?: {
+                activo?: "true" | "false";
+                estado?: "SIN_STOCK" | "BAJO" | "OK";
+                q?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Parámetros inválidos o más de 10000 filas */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rol sin permiso (SIN_PERMISO) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ExportController_movimientos: {
+        parameters: {
+            query?: {
+                /** @description ISO 8601, inclusive */
+                hasta?: unknown;
+                /** @description ISO 8601, inclusive */
+                desde?: unknown;
+                tipo?: "VENTA" | "INGRESO" | "AJUSTE";
+                productoId?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Parámetros inválidos o más de 10000 filas */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rol sin permiso (SIN_PERMISO) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    ExportController_rentabilidad: {
+        parameters: {
+            query?: {
+                q?: unknown;
+                periodo?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Parámetros inválidos o más de 10000 filas */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Rol sin permiso (SIN_PERMISO) */
             403: {
                 headers: {
                     [name: string]: unknown;

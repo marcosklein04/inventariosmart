@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module';
 import { ComercioModule } from './comercio/comercio.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ExpensesModule } from './expenses/expenses.module';
+import { ExportModule } from './export/export.module';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter';
 import { type Env, validateEnv } from './config/env';
 import { HealthModule } from './health/health.module';
@@ -63,6 +64,7 @@ import { UsersModule } from './users/users.module';
     ProfitabilityModule,
     DashboardModule,
     ImportModule,
+    ExportModule,
     AlertsModule,
     PurchaseOrdersModule,
     ReportsModule,

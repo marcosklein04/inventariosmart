@@ -29,6 +29,8 @@ export const CODIGOS_ERROR = {
   PLAN_REQUERIDO: 'PLAN_REQUERIDO',
   NO_ENCONTRADO: 'NO_ENCONTRADO',
   CONFLICTO: 'CONFLICTO',
+  /** Hay una invitación para ese email, pero la identidad todavía no probó que es suyo (409). */
+  EMAIL_SIN_VERIFICAR: 'EMAIL_SIN_VERIFICAR',
   VALIDACION: 'VALIDACION',
   /** Tope de uso alcanzado (429), p. ej. los mensajes diarios al asistente. */
   LIMITE_ALCANZADO: 'LIMITE_ALCANZADO',

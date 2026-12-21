@@ -25,7 +25,8 @@ export const COLUMNAS_IMPORTACION = {
   costoReposicion: {
     alias: ['costo', 'costo neto', 'costo de reposicion', 'costo de reposición', 'costo sin iva'],
     obligatoria: false,
-    descripcion: 'Costo de reposición sin IVA (0 si falta)',
+    descripcion:
+      'Costo de reposición sin IVA (si falta: 0 en los nuevos, no cambia en los existentes)',
   },
   stockInicial: {
     alias: ['stock', 'stock inicial', 'cantidad', 'existencia', 'existencias'],
@@ -42,17 +43,18 @@ export const COLUMNAS_IMPORTACION = {
       'stock_minimo',
     ],
     obligatoria: false,
-    descripcion: 'Stock de seguridad (0 si falta)',
+    descripcion: 'Stock de seguridad (si falta: 0 en los nuevos, no cambia en los existentes)',
   },
   categoria: {
     alias: ['categoria', 'categoría', 'rubro', 'familia'],
     obligatoria: false,
-    descripcion: 'Categoría (texto libre)',
+    descripcion: 'Categoría (texto libre; si falta, no cambia en los existentes)',
   },
   alicuotaIva: {
     alias: ['iva', 'iva %', 'alicuota', 'alícuota', 'alicuota iva', 'alícuota iva'],
     obligatoria: false,
-    descripcion: 'Alícuota de IVA en % (la del comercio si falta)',
+    descripcion:
+      'Alícuota de IVA en % (si falta: la del comercio en los nuevos, no cambia en los existentes)',
   },
 } as const;
 export type ColumnaImportacion = keyof typeof COLUMNAS_IMPORTACION;

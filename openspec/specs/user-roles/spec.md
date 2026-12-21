@@ -38,8 +38,13 @@ El sistema SHALL permitir al DUENIO listar los usuarios de su comercio, invitar 
 
 #### Scenario: CP-11.3b El invitado entra al comercio correcto
 - **GIVEN** una invitación pendiente para `ana@comercio.com` con rol EMPLEADO
-- **WHEN** Ana inicia sesión por primera vez con Google o email usando esa dirección
+- **WHEN** Ana inicia sesión por primera vez con Google o email usando esa dirección, ya verificada
 - **THEN** su identidad queda vinculada al usuario invitado, no se crea otro comercio y `GET /api/v1/me` la muestra como EMPLEADO del comercio que la invitó
+
+#### Scenario: CP-11.3g Invitación con el email sin verificar
+- **GIVEN** una invitación pendiente para `ana@comercio.com` y una cuenta creada con ese email y contraseña que todavía no lo verificó
+- **WHEN** esa cuenta consulta `GET /api/v1/me`
+- **THEN** la API responde 409 con `code: "EMAIL_SIN_VERIFICAR"`, la invitación sigue pendiente, y la web y la app ofrecen enviar el correo de verificación y volver a intentar
 
 #### Scenario: CP-11.3c Cambiar rol y desactivar
 - **GIVEN** un DUENIO y un usuario EMPLEADO de su comercio

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../app_de_prueba.dart';
 import '../auth_falso.dart';
 import '../dio_falso.dart';
+import '../fixtures.dart';
 
 void main() {
   testWidgets('CP-M.1 login con email lleva al inicio del comercio', (tester) async {
@@ -67,6 +68,32 @@ void main() {
 
     expect(auth.llamadas, contains('crear:ana@ejemplo.com'));
     expect(find.text('¿Cómo se llama tu comercio?'), findsOneWidget);
+  });
+
+  testWidgets('CP-M.1j recuperar la contraseña manda el enlace sin decir si la cuenta existe', (tester) async {
+    final auth = AuthRepositoryFalso();
+    await levantar(tester, servidorBase(), auth: auth);
+
+    await escribir(tester, 'Email', 'ana@ejemplo.com');
+    await tocar(tester, '¿Olvidaste tu contraseña?');
+
+    expect(auth.llamadas, contains('restablecer:ana@ejemplo.com'));
+    expect(find.textContaining('Si hay una cuenta con ese email'), findsOneWidget);
+  });
+
+  testWidgets('CP-11.3g invitada con el email sin verificar: pide el correo y entra al verificarlo', (tester) async {
+    final auth = authConSesion();
+    final servidor = servidorBase()
+      ..responder('GET', '/me', RespuestaFalsa.error(409, 'EMAIL_SIN_VERIFICAR', 'Verificá tu email.'));
+    await levantar(tester, servidor, auth: auth);
+
+    await tocar(tester, 'Enviarme el correo de verificación');
+    expect(auth.llamadas, contains('verificacion'));
+
+    auth.emailVerificado = true;
+    servidor.responder('GET', '/me', RespuestaFalsa.ok(meJson()));
+    await tocar(tester, 'Reintentar');
+    expect(enInicio(), findsOneWidget);
   });
 
   testWidgets('CP-M.1f con sesión guardada la app abre directo en el inicio', (tester) async {

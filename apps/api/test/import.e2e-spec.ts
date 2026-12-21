@@ -260,6 +260,26 @@ describe('excel-import: importación de productos (e2e)', () => {
     expect(await productos()).toHaveLength(3);
   });
 
+  it('CP-05.1b sin las columnas opcionales, el existente conserva costo, categoría, IVA y mínimo', async () => {
+    const antes = (await productos()).find((p) => p.id === filtroId)!;
+    const previa = await preview('codigo;nombre;precio\nFA-220;Filtro Aire;4100\n').expect(200);
+    expect(previa.body.filas[0].datos).toMatchObject({
+      costoReposicion: '2400.00',
+      stockSeguridad: 5,
+      categoria: 'Filtros',
+      alicuotaIva: 21,
+    });
+    await commit(previa.body.filas).expect(201);
+    const despues = (await productos()).find((p) => p.id === filtroId)!;
+    expect(despues).toMatchObject({
+      precioVenta: '4100.00',
+      costoReposicion: antes.costoReposicion,
+      stockSeguridad: antes.stockSeguridad,
+      categoria: antes.categoria,
+      alicuotaIva: antes.alicuotaIva,
+    });
+  });
+
   it('CP-05.4d una fila que dejó de ser válida se omite con detalle', async () => {
     const previa = await preview(
       'codigo;nombre;precio\nNUEVO-1;Uno;100\nAM-1L;Aceite;100\n',

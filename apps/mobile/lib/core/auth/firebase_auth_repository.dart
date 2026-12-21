@@ -87,6 +87,32 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Future<void> restablecerContrasena(String email) => _traducir(() async {
+        await _auth.setLanguageCode('es');
+        try {
+          await _auth.sendPasswordResetEmail(email: email.trim());
+        } on FirebaseAuthException catch (e) {
+          if (e.code != 'user-not-found') rethrow;
+        }
+      });
+
+  @override
+  Future<void> enviarVerificacion() => _traducir(() async {
+        await _auth.setLanguageCode('es');
+        await _auth.currentUser?.sendEmailVerification();
+      });
+
+  @override
+  Future<bool> comprobarVerificacion() => _traducir(() async {
+        await _auth.currentUser?.reload();
+        // reload() no actualiza la instancia anterior: hay que volver a leer currentUser.
+        final u = _auth.currentUser;
+        if (u == null || !u.emailVerified) return false;
+        await u.getIdToken(true);
+        return true;
+      });
+
   Future<T> _traducir<T>(Future<T> Function() accion) async {
     try {
       return await accion();

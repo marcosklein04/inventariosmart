@@ -1,13 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
-import { conflicto } from '../common/errors';
+import { conflicto, emailSinVerificar } from '../common/errors';
 import { PrismaService, type TransaccionRaw } from '../prisma/prisma.service';
 
 /** Identidad verificada por Firebase. */
 export interface Identidad {
   uid: string;
   email: string | null;
+  /** Firebase deja crear una cuenta con cualquier email: sólo esto prueba que es de esta persona. */
+  emailVerificado: boolean;
   nombre: string | null;
 }
 
@@ -64,6 +66,8 @@ export class AuthProvisioningService {
       if (porEmail.firebaseUid && porEmail.firebaseUid !== identidad.uid) {
         throw conflicto('Ese email ya está asociado a otra cuenta de InventarioSmart.');
       }
+      // Sin esto, cualquiera que conozca el email invitado se queda con el acceso (CP-11.3g).
+      if (!porEmail.firebaseUid && !identidad.emailVerificado) throw emailSinVerificar();
       // Invitación pendiente: vinculamos la identidad (CP-11.3b).
       const vinculado = await tx.usuario.update({
         where: { id: porEmail.id },

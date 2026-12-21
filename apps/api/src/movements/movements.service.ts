@@ -43,6 +43,8 @@ interface ProductoBloqueado {
   codigo: string;
   nombre: string;
   precioVenta: string;
+  costoReposicion: string;
+  alicuotaIva: string;
   stockActual: number;
   stockSeguridad: number;
   activo: boolean;
@@ -255,6 +257,7 @@ export class MovementsService {
 
     const [producto] = await tx.$queryRaw<ProductoBloqueado[]>`
       SELECT id, codigo, nombre, precio_venta::text AS "precioVenta",
+             costo_reposicion::text AS "costoReposicion", alicuota_iva::text AS "alicuotaIva",
              stock_actual AS "stockActual", stock_seguridad AS "stockSeguridad", activo
       FROM producto WHERE id = ${datos.productoId}::uuid AND comercio_id = ${comercioId}::uuid
       FOR UPDATE`;
@@ -285,6 +288,9 @@ export class MovementsService {
         efectoStock,
         stockResultante,
         precioUnitario: datos.tipo === 'VENTA' ? producto.precioVenta : null,
+        // Fotos del momento: después no se pueden reconstruir. Todavía no se exponen en la API.
+        costoUnitario: datos.tipo === 'VENTA' ? producto.costoReposicion : null,
+        alicuotaIva: datos.tipo === 'VENTA' ? producto.alicuotaIva : null,
         motivo: datos.motivo ?? null,
         observacion: datos.observacion ?? null,
         fecha: datos.fecha ? new Date(datos.fecha) : undefined,

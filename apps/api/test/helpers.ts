@@ -12,13 +12,19 @@ import { PrismaService } from '../src/prisma/prisma.service';
 
 /**
  * Doble del verificador de Firebase. Un token `sim:<uid>:<email>[:<nombre>]`
- * se acepta con esa identidad; cualquier otro se rechaza.
+ * se acepta con esa identidad y el email verificado (`simnv:` = sin verificar); cualquier otro
+ * se rechaza.
  */
 export class VerificadorSimulado extends TokenVerifier {
   async verificar(idToken: string): Promise<Identidad> {
     const [prefijo, uid, email, nombre] = idToken.split(':');
-    if (prefijo !== 'sim' || !uid) throw new Error('token inválido');
-    return { uid, email: email || null, nombre: nombre || null };
+    if ((prefijo !== 'sim' && prefijo !== 'simnv') || !uid) throw new Error('token inválido');
+    return {
+      uid,
+      email: email || null,
+      emailVerificado: prefijo === 'sim',
+      nombre: nombre || null,
+    };
   }
 }
 

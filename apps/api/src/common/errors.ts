@@ -20,6 +20,13 @@ export const noEncontrado = (message = 'No encontramos lo que buscás.') =>
 export const conflicto = (message: string, details?: unknown) =>
   new ApiHttpException(HttpStatus.CONFLICT, { code: CODIGOS_ERROR.CONFLICTO, message, details });
 
+export const emailSinVerificar = () =>
+  new ApiHttpException(HttpStatus.CONFLICT, {
+    code: CODIGOS_ERROR.EMAIL_SIN_VERIFICAR,
+    message:
+      'Te invitaron a un comercio con este email. Para entrar, pedí el correo de verificación y abrí el enlace.',
+  });
+
 export const planRequerido = (planMinimo: Plan, message?: string) =>
   new ApiHttpException(HttpStatus.PAYMENT_REQUIRED, {
     code: CODIGOS_ERROR.PLAN_REQUERIDO,

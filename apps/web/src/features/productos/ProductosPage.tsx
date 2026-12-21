@@ -2,7 +2,7 @@ import type { EstadoStock } from '@inventariosmart/shared';
 import { FileSpreadsheet, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { mensajeDe } from '@/lib/api';
+import { api, mensajeDe } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import {
   ETIQUETA_ESTADO,
@@ -13,6 +13,7 @@ import {
   useProductos,
 } from '@/lib/productos';
 import { Aviso } from '@/ui/Aviso';
+import { BotonExcel } from '@/ui/BotonExcel';
 import { Entrada } from '@/ui/Entrada';
 import { EstadoVacio } from '@/ui/EstadoVacio';
 import { SkeletonFilas } from '@/ui/Skeleton';
@@ -176,18 +177,35 @@ export function ProductosPage() {
               : 'Catálogo y stock. Los costos los ve el dueño.'}
           </p>
         </div>
-        {esDuenio && (
-          <div className="flex flex-wrap gap-2">
-            <Link to="/importar" className="btn btn-ghost">
-              <FileSpreadsheet className="w-4 h-4" aria-hidden />
-              Importar desde Excel
-            </Link>
-            <Link to="/productos/nuevo" className="btn btn-primary">
-              <Plus className="w-4 h-4" aria-hidden />
-              Nuevo producto
-            </Link>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <BotonExcel
+            nombre="inventario"
+            pedir={() =>
+              api.GET('/api/v1/export/products', {
+                params: {
+                  query: {
+                    q: q || undefined,
+                    estado: filtros.estado,
+                    activo: filtros.activo ? 'true' : 'false',
+                  },
+                },
+                parseAs: 'blob',
+              })
+            }
+          />
+          {esDuenio && (
+            <>
+              <Link to="/importar" className="btn btn-ghost">
+                <FileSpreadsheet className="w-4 h-4" aria-hidden />
+                Importar desde Excel
+              </Link>
+              <Link to="/productos/nuevo" className="btn btn-primary">
+                <Plus className="w-4 h-4" aria-hidden />
+                Nuevo producto
+              </Link>
+            </>
+          )}
+        </div>
       </header>
 
       <div className="flex flex-col md:flex-row gap-3">

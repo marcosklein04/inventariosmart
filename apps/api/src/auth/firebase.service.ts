@@ -53,6 +53,11 @@ export class FirebaseService extends TokenVerifier implements OnModuleInit {
     }
     const decoded = await getAuth(this.app).verifyIdToken(idToken);
     const nombre = typeof decoded['name'] === 'string' ? decoded['name'] : null;
-    return { uid: decoded.uid, email: decoded.email ?? null, nombre };
+    return {
+      uid: decoded.uid,
+      email: decoded.email ?? null,
+      emailVerificado: decoded.email_verified === true,
+      nombre,
+    };
   }
 }

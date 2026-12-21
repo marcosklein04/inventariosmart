@@ -78,21 +78,25 @@ function nuevaClave(): string {
 /**
  * Registra un movimiento con una Idempotency-Key por intento: si la red falla después de
  * que la API lo guardó, el reintento devuelve el mismo movimiento en lugar de duplicar la venta.
- * La clave se renueva recién cuando el registro fue exitoso.
+ * La clave se renueva cuando el registro fue exitoso o cuando cambian los datos: con la misma
+ * clave la API devolvería el movimiento anterior y el corregido se perdería (igual que en mobile).
  */
 export function useRegistrarMovimiento() {
   const invalidar = useInvalidarStock();
-  const clave = useRef(nuevaClave());
+  const intento = useRef<{ clave: string; datos: string } | null>(null);
   return useMutation({
-    mutationFn: async (body: MovimientoCreate): Promise<Movimiento> =>
-      desenvolver(
+    mutationFn: async (body: MovimientoCreate): Promise<Movimiento> => {
+      const datos = JSON.stringify(body);
+      if (intento.current?.datos !== datos) intento.current = { clave: nuevaClave(), datos };
+      return desenvolver(
         await api.POST('/api/v1/movements', {
           body,
-          params: { header: { 'Idempotency-Key': clave.current } },
+          params: { header: { 'Idempotency-Key': intento.current.clave } },
         }),
-      ),
+      );
+    },
     onSuccess: () => {
-      clave.current = nuevaClave();
+      intento.current = null;
       void invalidar();
     },
   });

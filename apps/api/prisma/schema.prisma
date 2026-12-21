@@ -285,6 +285,11 @@ model Movimiento {
   stockResultante   Int               @map("stock_resultante")
   /// Sólo VENTA: precio de venta vigente (con IVA) al momento de vender.
   precioUnitario    Decimal?          @map("precio_unitario") @db.Decimal(14, 2)
+  /// Sólo VENTA: costo de reposición sin IVA al vender. Null en ventas anteriores al 21/12/2026.
+  /// La rentabilidad sigue usando el costo vigente (RN-08, ADR 0008).
+  costoUnitario     Decimal?          @map("costo_unitario") @db.Decimal(14, 2)
+  /// Sólo VENTA: alícuota de IVA del producto al vender. Null en ventas anteriores al 21/12/2026.
+  alicuotaIva       Decimal?          @map("alicuota_iva") @db.Decimal(5, 2)
   motivo            MotivoMovimiento?
   observacion       String?           @db.VarChar(200)
   /// Fecha del hecho; puede ser anterior a creado_en, nunca futura.

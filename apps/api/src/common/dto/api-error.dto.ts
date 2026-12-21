@@ -10,6 +10,7 @@ export class ApiErrorDto {
       'PLAN_REQUERIDO',
       'NO_ENCONTRADO',
       'CONFLICTO',
+      'EMAIL_SIN_VERIFICAR',
       'VALIDACION',
       'ERROR_INTERNO',
     ],

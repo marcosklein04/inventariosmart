@@ -1,8 +1,9 @@
 import { LogOut } from 'lucide-react';
+import { useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { CargaPublica, LandingPublica } from '@/features/publico/carga';
 import { ErrorApi, mensajeDe } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { mensajeFirebase, useAuth } from '@/lib/auth';
 import { useMe } from '@/lib/me';
 
 /**
@@ -31,6 +32,9 @@ export function AuthGate() {
 
   if (me.isError) {
     const err = me.error;
+    if (err instanceof ErrorApi && err.es('EMAIL_SIN_VERIFICAR')) {
+      return <VerificarEmail mensaje={err.message} onListo={() => me.refetch()} />;
+    }
     const dadoDeBaja = err instanceof ErrorApi && err.status === 403;
     return (
       <Pantalla>
@@ -62,6 +66,76 @@ export function AuthGate() {
   }
 
   return <Outlet />;
+}
+
+/** Invitación pendiente con el email sin verificar (CP-11.3g). */
+function VerificarEmail({
+  mensaje,
+  onListo,
+}: {
+  mensaje: string;
+  onListo: () => Promise<unknown>;
+}) {
+  const { user, enviarVerificacion, comprobarVerificacion, logout } = useAuth();
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  const ejecutar = async (fn: () => Promise<string>) => {
+    setAviso(null);
+    setEnviando(true);
+    try {
+      setAviso(await fn());
+    } catch (err) {
+      setAviso(mensajeFirebase(err));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <Pantalla>
+      <h1 className="text-t1 font-semibold mb-2">Verificá tu email</h1>
+      <p className="mb-4 max-w-sm text-center">{mensaje}</p>
+      {aviso && (
+        <p role="status" className="mb-4 max-w-sm text-center text-t1">
+          {aviso}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-center gap-3">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={enviando}
+          onClick={() =>
+            void ejecutar(async () => {
+              await enviarVerificacion();
+              return `Te mandamos el enlace a ${user?.email ?? 'tu correo'}.`;
+            })
+          }
+        >
+          Enviarme el correo
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={enviando}
+          onClick={() =>
+            void ejecutar(async () => {
+              if (!(await comprobarVerificacion())) return 'Tu email todavía no figura verificado.';
+              await onListo();
+              return '';
+            })
+          }
+        >
+          Ya lo verifiqué
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
+          <LogOut className="w-4 h-4" aria-hidden />
+          Cerrar sesión
+        </button>
+      </div>
+    </Pantalla>
+  );
 }
 
 function Pantalla({ children }: { children: React.ReactNode }) {
