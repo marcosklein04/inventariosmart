@@ -4,10 +4,10 @@ from rest_framework.response import Response
 from ..api import Vista, iso, permite
 from ..cursor import por_nombre, por_posicion
 from ..models import Producto
-from ..productos.services import buscar
+from ..productos.services import buscar, obtener
 from ..tiempo import mes_actual
 from ..validadores import Dias, Mes, PaginaSerializer
-from . import panel, quiebres, rentabilidad, stock_parado
+from . import comparador, panel, quiebres, rentabilidad, stock_parado
 
 
 class MesSerializer(serializers.Serializer):
@@ -24,6 +24,11 @@ class QuiebresSerializer(PaginaSerializer):
 
 class StockParadoSerializer(PaginaSerializer):
     dias = Dias(stock_parado.PERIODOS, default=90)
+
+
+class ComparadorSerializer(PaginaSerializer):
+    soloOportunidades = serializers.ChoiceField(["true", "false"], default="false")
+    q = serializers.CharField(max_length=120, default="", allow_blank=True)
 
 
 class Panel(Vista):
@@ -75,3 +80,18 @@ class StockParado(Vista):
     def get(self, request):
         q = self.consulta(StockParadoSerializer)
         return _paginado(q, stock_parado.calcular(q["dias"]))
+
+
+class Comparador(Vista):
+    @permite("DUENIO", plan="PREMIUM")
+    def get(self, request):
+        q = self.consulta(ComparadorSerializer)
+        items, totales = comparador.resumen(q["soloOportunidades"] == "true", q["q"])
+        pagina, siguiente = por_posicion(items, q.get("cursor"), q["limit"])
+        return Response({"items": pagina, "siguienteCursor": siguiente, "totales": totales})
+
+
+class ComparadorProducto(Vista):
+    @permite("DUENIO", plan="PREMIUM")
+    def get(self, request, id):
+        return Response(comparador.de_producto(obtener(self.kwargs["id"])))

@@ -6,8 +6,9 @@ from django.core.mail.backends.base import BaseEmailBackend
 from rest_framework.response import Response
 
 from inventario import correo, tiempo
-from inventario.api import Vista
+from inventario.api import Vista, VistaPublica
 from inventario.firebase import Identidad
+from inventario.reportes import services as reportes
 
 
 def control():
@@ -66,3 +67,15 @@ class Sensible(Vista):
                 "historial": [{"fecha": "2026-09-01", "costo": "2200.00"}],
             }
         )
+
+
+TAREAS = {
+    "reportes": lambda semana, comercios: reportes.correr(semana, id__in=comercios),
+}
+
+
+class Tarea(VistaPublica):
+    """Corre una tarea programada desde la prueba: { nombre, argumentos }."""
+
+    def post(self, request):
+        return Response(TAREAS[request.data["nombre"]](*request.data["argumentos"]))

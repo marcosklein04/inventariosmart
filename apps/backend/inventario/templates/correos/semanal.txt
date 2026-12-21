@@ -1,0 +1,21 @@
+{% load montos %}{% autoescape off %}Tu semana en {{ comercio }} · {{ rango }}
+{{ variacion }}
+
+Ventas netas: {{ c.resumen.ventasNetas|monto }} · {{ c.resumen.unidadesVendidas }} unidades
+Margen bruto: {{ c.resumen.margenBruto|monto }} ({{ c.resumen.margenBrutoPct|pct }})
+Margen neto: {% if c.resumen.margenNeto is None %}no calculable{% else %}{{ c.resumen.margenNeto|monto }} ({{ c.resumen.margenNetoPct|pct }}){% endif %}
+
+Productos estrella:
+{% for e in c.estrellas %}- {{ e.producto.nombre }}: {{ e.unidadesVendidas }} vendidas, {{ e.margenBrutoPct|pct }} de margen, {{ e.margenBrutoSemana|monto }}
+{% empty %}- Sin ventas esta semana.
+{% endfor %}
+Oportunidades de ahorro:
+{% for i in c.oportunidades.comprarMasBarato.items %}- Comprar más barato · {{ i.producto.nombre }}: {{ i.proveedorSugerido }} a {{ i.costoSugerido|monto }} vs. {{ i.costoActual|monto }}, ahorro {{ i.ahorroEstimado|monto }}
+{% endfor %}{% for i in c.oportunidades.capitalInmovilizado.items %}- Capital inmovilizado · {{ i.producto.nombre }}: {{ i.stock }} en stock sin ventas en 30 días, {{ i.monto|monto }}
+{% endfor %}{% for i in c.oportunidades.margenBajo.items %}- Margen bajo · {{ i.producto.nombre }}: {{ i.margenBrutoPct|pct }} de margen, vendido {{ i.monto|monto }}
+{% endfor %}{% if not hay_oportunidades %}- Sin oportunidades esta semana: comprás bien, la mercadería rota y el margen acompaña.
+{% endif %}{% if c.alertasCriticas %}
+Reposición urgente:
+{% for a in c.alertasCriticas %}- {{ a.producto.nombre }}: quedan {{ a.stock }}, pedir {{ a.cantidadSugerida }}
+{% endfor %}{% endif %}
+Ver el reporte: {{ web }}/reportes/{{ id }}{% endautoescape %}

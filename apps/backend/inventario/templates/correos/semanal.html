@@ -1,0 +1,28 @@
+{% load montos %}<!doctype html>
+<html lang="es"><body style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;max-width:640px;margin:0 auto;padding:16px">
+<h2 style="margin:0 0 4px">Tu semana en {{ comercio }}</h2>
+<p style="margin:0 0 16px;color:#475569">{{ rango }} · {{ variacion }}</p>
+<table style="border-collapse:collapse;width:100%;font-size:14px">
+<tr><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">Ventas netas</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-align:right"><b>{{ c.resumen.ventasNetas|monto }}</b></td></tr>
+<tr><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">Unidades vendidas</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-align:right">{{ c.resumen.unidadesVendidas }}</td></tr>
+<tr><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">Margen bruto</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-align:right"><b>{{ c.resumen.margenBruto|monto }}</b> ({{ c.resumen.margenBrutoPct|pct }})</td></tr>
+<tr><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0">Margen neto</td><td style="padding:6px 10px;border-bottom:1px solid #e2e8f0;text-align:right">{% if c.resumen.margenNeto is None %}no calculable{% else %}{{ c.resumen.margenNeto|monto }} ({{ c.resumen.margenNetoPct|pct }}){% endif %}</td></tr>
+</table>
+<h2 style="margin:20px 0 8px;font-size:17px">Productos estrella</h2>
+{% if c.estrellas %}<ol style="padding-left:20px;margin:0">{% for e in c.estrellas %}
+<li style="margin:4px 0">{{ e.producto.nombre }} <span style="color:#475569">· {{ e.unidadesVendidas }} vendidas · {{ e.margenBrutoPct|pct }} de margen · <b>{{ e.margenBrutoSemana|monto }}</b></span></li>{% endfor %}
+</ol>{% else %}<p style="color:#475569">Sin ventas esta semana.</p>{% endif %}
+<h2 style="margin:20px 0 8px;font-size:17px">Oportunidades de ahorro</h2>
+{% if not hay_oportunidades %}<p style="color:#475569">Sin oportunidades esta semana: comprás bien, la mercadería rota y el margen acompaña.</p>{% endif %}
+{% with o=c.oportunidades.comprarMasBarato %}{% if o.items %}<h3 style="margin:16px 0 6px;font-size:15px">Comprar más barato <span style="color:#475569;font-weight:normal">· {{ o.total|monto }}</span></h3>
+<ul style="padding-left:20px;margin:0">{% for i in o.items %}<li style="margin:3px 0">{{ i.producto.nombre }}: {{ i.proveedorSugerido }} a {{ i.costoSugerido|monto }} vs. {{ i.costoActual|monto }} · ahorro <b>{{ i.ahorroEstimado|monto }}</b></li>{% endfor %}</ul>{% endif %}{% endwith %}
+{% with o=c.oportunidades.capitalInmovilizado %}{% if o.items %}<h3 style="margin:16px 0 6px;font-size:15px">Capital inmovilizado <span style="color:#475569;font-weight:normal">· {{ o.total|monto }}</span></h3>
+<ul style="padding-left:20px;margin:0">{% for i in o.items %}<li style="margin:3px 0">{{ i.producto.nombre }}: {{ i.stock }} en stock sin ventas en 30 días · <b>{{ i.monto|monto }}</b></li>{% endfor %}</ul>{% endif %}{% endwith %}
+{% with o=c.oportunidades.margenBajo %}{% if o.items %}<h3 style="margin:16px 0 6px;font-size:15px">Margen bajo <span style="color:#475569;font-weight:normal">· {{ o.total|monto }}</span></h3>
+<ul style="padding-left:20px;margin:0">{% for i in o.items %}<li style="margin:3px 0">{{ i.producto.nombre }}: {{ i.margenBrutoPct|pct }} de margen · vendido <b>{{ i.monto|monto }}</b></li>{% endfor %}</ul>{% endif %}{% endwith %}
+{% if c.alertasCriticas %}<h2 style="margin:20px 0 8px;font-size:17px">Reposición urgente</h2>
+<ul style="padding-left:20px;margin:0">{% for a in c.alertasCriticas %}<li style="margin:3px 0">{{ a.producto.nombre }}: quedan {{ a.stock }}{% if a.diasCobertura is not None %} ({{ a.diasCobertura }} días){% endif %} · pedir {{ a.cantidadSugerida }}</li>{% endfor %}</ul>
+<p style="margin:8px 0"><a href="{{ web }}/alertas" style="color:#2563eb">Ver alertas</a></p>{% endif %}
+<p style="margin:24px 0"><a href="{{ web }}/reportes/{{ id }}" style="background:#2563eb;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Ver el reporte</a></p>
+<p style="color:#94a3b8;font-size:12px">Ventas netas de IVA y costos vigentes (RN-01); margen neto con el gasto por unidad del mes (RN-02). Podés desactivar este correo desde Comercio.</p>
+</body></html>

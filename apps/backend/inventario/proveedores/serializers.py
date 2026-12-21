@@ -9,6 +9,7 @@ from ..validadores import (
     Texto,
     TextoOpcional,
     Uuid,
+    sin_repetidos,
 )
 
 
@@ -103,10 +104,7 @@ def _costos(maximo, vacio, largo):
 
 
 def _por_producto(items, repetidos):
-    costos = {i["productoId"]: i["costoNeto"] for i in items}
-    if len(costos) != len(items):
-        raise serializers.ValidationError(repetidos)
-    return costos
+    return {i["productoId"]: i["costoNeto"] for i in sin_repetidos(items, repetidos)}
 
 
 class CostosSerializer(serializers.Serializer):

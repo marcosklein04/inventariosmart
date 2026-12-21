@@ -7,8 +7,10 @@ from .exportar import views as exportar
 from .gastos import views as gastos
 from .importacion import views as importacion
 from .movimientos import views as movimientos
+from .ordenes import views as ordenes
 from .productos import views as productos
 from .proveedores import views as proveedores
+from .reportes import views as reportes
 
 urlpatterns = [
     path("health", cuenta.Health.as_view()),
@@ -45,6 +47,20 @@ urlpatterns = [
     path("alerts/summary", alertas.ResumenAlertas.as_view()),
     path("alerts/recalculate", alertas.Recalcular.as_view()),
     path("alerts/<str:id>", alertas.AlertaDetalle.as_view()),
+    path("purchase-orders", ordenes.Ordenes.as_view()),
+    path("purchase-orders/suggest", ordenes.Sugerencia.as_view()),
+    path("purchase-orders/<str:id>", ordenes.OrdenDetalle.as_view()),
+    path("purchase-orders/<str:id>/confirm", ordenes.Confirmar.as_view()),
+    path("purchase-orders/<str:id>/mark-sent", ordenes.MarcarEnviada.as_view()),
+    path("purchase-orders/<str:id>/receive", ordenes.Recibir.as_view()),
+    path("purchase-orders/<str:id>/cancel", ordenes.Cancelar.as_view()),
+    path("reports/settings", reportes.Ajustes.as_view()),
+    path("reports/weekly", reportes.Reportes.as_view()),
+    path("reports/weekly/generate", reportes.GenerarReporte.as_view()),
+    path("reports/weekly/<str:id>", reportes.ReporteDetalle.as_view()),
+    path("reports/weekly/<str:id>/resend", reportes.ReenviarReporte.as_view()),
+    path("supplier-comparison", analisis.Comparador.as_view()),
+    path("products/<str:id>/supplier-comparison", analisis.ComparadorProducto.as_view()),
     path("export/products", exportar.Productos.as_view()),
     path("export/movements", exportar.Movimientos.as_view()),
     path("export/profitability", exportar.Rentabilidad.as_view()),

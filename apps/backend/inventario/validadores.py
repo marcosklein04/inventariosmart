@@ -176,6 +176,12 @@ def observacion():
     )
 
 
+def sin_repetidos(items, mensaje):
+    if len({i["productoId"] for i in items}) != len(items):
+        raise serializers.ValidationError(mensaje)
+    return items
+
+
 def pesos(valor):
     """Con dos decimales. Un Decimal viaja como texto: "1234.50"."""
     return None if valor is None else redondear(valor)

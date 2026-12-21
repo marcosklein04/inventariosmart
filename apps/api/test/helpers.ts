@@ -13,6 +13,7 @@ import { TokenVerifier } from '../src/auth/firebase.service';
 import type { Identidad } from '../src/auth/provisioning.service';
 import { configurarApp } from '../src/bootstrap';
 import { RELOJ } from '../src/common/reloj';
+import { ReportsCron } from '../src/reports/reports.cron';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -127,6 +128,12 @@ async function crearAppDjango(
   const prisma = new PrismaService(
     new ConfigService({ DATABASE_URL: process.env['DATABASE_URL'] }),
   );
+  const http = () => request(`http://127.0.0.1:${puerto}`);
+  const tarea =
+    (nombre: string) =>
+    async (...argumentos: unknown[]): Promise<unknown> =>
+      (await http().post('/api/v1/_test/tarea').send({ nombre, argumentos }).expect(200)).body;
+  dobles.set(ReportsCron, { correr: tarea('reportes') });
   const app = {
     get(que: unknown) {
       if (dobles.has(que)) return dobles.get(que);
@@ -136,7 +143,7 @@ async function crearAppDjango(
   return {
     app,
     prisma,
-    http: () => request(`http://127.0.0.1:${puerto}`),
+    http,
     limpiar: async () => {
       servidor.kill();
       await limpiarBase();

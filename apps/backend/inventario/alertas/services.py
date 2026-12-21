@@ -205,7 +205,7 @@ def _notificar(comercio, ids):
             "sugerido": a.cantidad_sugerida,
             "severidad": SEVERIDAD[a.severidad],
         }
-        for a in _por_urgencia(Alerta.objects.filter(id__in=ids), "producto__nombre")
+        for a in por_urgencia(Alerta.objects.filter(id__in=ids), "producto__nombre")
     ]
     cuantos = "1 producto" if len(ids) == 1 else f"{len(ids)} productos"
     armado = correo.armar(
@@ -225,7 +225,7 @@ def _cobertura(dias):
     return "1 día" if dias == 1 else f"{dias} días"
 
 
-def _por_urgencia(consulta, desempate="id"):
+def por_urgencia(consulta, desempate="id"):
     return (
         consulta.select_related("producto__proveedor_principal")
         .annotate(cobertura=Coalesce(F("dias_cobertura"), Value(SIN_COBERTURA)))
@@ -275,11 +275,11 @@ def listar(estado="ACTIVA"):
     """Las más urgentes primero (CP-06.3)."""
     recalcular(solo_si_vencido=True)
     consulta = Alerta.objects.all()
-    return _por_urgencia(consulta if estado == "TODAS" else consulta.filter(estado=estado))
+    return por_urgencia(consulta if estado == "TODAS" else consulta.filter(estado=estado))
 
 
 def obtener(id):
-    alerta = _por_urgencia(Alerta.objects.filter(id=id)).first()
+    alerta = por_urgencia(Alerta.objects.filter(id=id)).first()
     if alerta is None:
         raise errores.no_encontrado("No encontramos esa alerta en tu comercio.")
     return alerta

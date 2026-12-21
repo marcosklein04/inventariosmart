@@ -57,6 +57,22 @@ def ultimos_costos(proveedor_id, productos_ids):
     return dict(filas.values_list("producto_id", "costo_neto"))
 
 
+def vigentes(productos_ids=None):
+    """El último costo de cada proveedor activo por producto: { producto_id: [PrecioProveedor] }."""
+    consulta = PrecioProveedor.objects.order_by(
+        "proveedor_id", "producto_id", "-vigente_desde", "-creado_en"
+    ).distinct("proveedor_id", "producto_id")
+    if productos_ids is not None:
+        consulta = consulta.filter(producto_id__in=productos_ids)
+    activos = Proveedor.objects.filter(activo=True).in_bulk()
+    por_producto = {}
+    for precio in consulta:
+        if precio.proveedor_id in activos:
+            precio.proveedor = activos[precio.proveedor_id]
+            por_producto.setdefault(precio.producto_id, []).append(precio)
+    return por_producto
+
+
 def registrar(proveedor_id, costos, origen, lote_id=None, vigente_desde=None):
     """`costos` es { producto_id: costo }. Devuelve (filas, cuántos productos cambiaron de costo)."""
     quien = tenant.requerido()

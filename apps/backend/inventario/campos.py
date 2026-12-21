@@ -1,5 +1,7 @@
 """Piezas para que los modelos coincidan con los tipos de PostgreSQL."""
 
+from datetime import timedelta
+
 from django.db import models
 from django.utils import timezone
 
@@ -32,9 +34,13 @@ class EnumPg(models.CharField):
 
 
 class FechaEdicion(models.DateTimeField):
-    """`auto_now` con la misma precisión que la columna."""
+    """`auto_now` con la misma precisión que la columna. Siempre avanza, aunque dos cambios caigan en
+    el mismo milisegundo: una orden la usa como versión."""
 
     def pre_save(self, instancia, add):
+        previo = getattr(instancia, self.attname)
         valor = ahora()
+        if previo and not add:
+            valor = max(valor, previo + timedelta(milliseconds=1))
         setattr(instancia, self.attname, valor)
         return valor

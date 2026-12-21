@@ -25,6 +25,15 @@ def variacion(actual, anterior):
     return porcentaje(actual - anterior, anterior)
 
 
+def con_coma(numero):
+    """ "2.000,00", para los textos."""
+    return f"{redondear(numero):,.2f}".translate(str.maketrans(",.", ".,"))
+
+
+def en_pesos(monto):
+    return f"$ {con_coma(monto)}"
+
+
 def alfabetico(texto):
     """Clave de orden sin distinguir tildes ni mayúsculas."""
     return "".join(

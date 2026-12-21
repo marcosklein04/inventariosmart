@@ -1,7 +1,15 @@
 from rest_framework import serializers
 
 from ..models import TipoMovimiento
-from ..validadores import Entero, Fecha, PaginaSerializer, Uuid, cantidad, observacion
+from ..validadores import (
+    Entero,
+    Fecha,
+    PaginaSerializer,
+    Uuid,
+    cantidad,
+    observacion,
+    sin_repetidos,
+)
 
 MOTIVOS = {
     "INGRESO": ("COMPRA", "DEVOLUCION", "OTRO"),
@@ -57,9 +65,7 @@ class VentaSerializer(serializers.Serializer):
     observacion = observacion()
 
     def validate_items(self, items):
-        if len({i["productoId"] for i in items}) != len(items):
-            raise serializers.ValidationError("Hay un producto repetido en la venta.")
-        return items
+        return sin_repetidos(items, "Hay un producto repetido en la venta.")
 
 
 class AnulacionSerializer(serializers.Serializer):
