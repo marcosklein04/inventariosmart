@@ -61,12 +61,11 @@ sudo ln -s /etc/nginx/sites-available/inventario /etc/nginx/sites-enabled/
 sudo systemctl daemon-reload && sudo systemctl enable inventario inventario-tiendanube
 sudo bash deploy/actualizar.sh
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d inventario.softstudio.com.ar
+sudo certbot --nginx --no-redirect -d inventario.softstudio.com.ar
 ```
 
-El dominio está en **SSL/TLS Flexible**, que con la redirección a HTTPS de certbot entra en un bucle. Apenas termina
-certbot, crear en Cloudflare **Rules → Configuration Rules** una regla para el hostname `inventario.softstudio.com.ar` con
-**SSL: Full (strict)**. Así no cambia el modo de los demás sitios.
+El dominio está en Cloudflare en **SSL/TLS Full (strict)**: todo sitio en Proxied necesita su certificado en el servidor, o
+da error 526.
 
 Verificar que `https://inventario.softstudio.com.ar/api/v1/health` responda `"db":"ok"`, entrar a la web, recargar una
 pantalla interna y probar el respaldo: `sudo -u inventario bash deploy/respaldo.sh`.
