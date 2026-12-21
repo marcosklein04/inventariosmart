@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Respaldo diario (deploy/inventariosmart.cron), como el usuario `inventario`. Conserva 14 días y sólo
+# Respaldo diario (deploy/inventario.cron), como el usuario `inventario`. Conserva 14 días y sólo
 # borra los viejos si el nuevo salió bien.
 # ponytail: queda en el mismo disco que la base; copiarlo afuera es un paso manual del runbook.
 set -euo pipefail

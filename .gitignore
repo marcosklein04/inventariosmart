@@ -17,3 +17,6 @@ herramientas/mapas/fuente/
 # Django
 __pycache__/
 .venv/
+
+# Web compilada que sirve nginx en el servidor (deploy/actualizar.sh)
+/publico/

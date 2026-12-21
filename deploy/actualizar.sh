@@ -14,10 +14,10 @@ publicar() {
   como .venv/bin/python apps/backend/manage.py migrate
 
   # Los archivos viejos quedan: quien tiene la web abierta los sigue necesitando.
-  mkdir -p /var/www/inventariosmart/assets
-  cp -r apps/web/dist/assets/. /var/www/inventariosmart/assets/
-  cp -r apps/web/dist/. /var/www/inventariosmart/
-  systemctl restart inventariosmart inventariosmart-tiendanube
+  como mkdir -p /srv/inventario/publico/assets
+  como cp -r apps/web/dist/assets/. /srv/inventario/publico/assets/
+  como cp -r apps/web/dist/. /srv/inventario/publico/
+  systemctl restart inventario
 
   for _ in $(seq 30); do
     if curl -fsS http://127.0.0.1:3000/api/v1/health 2>/dev/null; then
@@ -27,7 +27,7 @@ publicar() {
     fi
     sleep 1
   done
-  echo 'La API no responde: journalctl -u inventariosmart -n 50' >&2
+  echo 'La API no responde: journalctl -u inventario -n 50' >&2
   return 1
 }
 publicar

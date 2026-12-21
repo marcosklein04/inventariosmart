@@ -1,14 +1,14 @@
-# /etc/systemd/system/inventariosmart.service. La configuración sale de apps/backend/.env.
+# /etc/systemd/system/inventario.service. La configuración sale de apps/backend/.env.
 [Unit]
 Description=API de InventarioSmart
 After=network-online.target postgresql.service
-Wants=network-online.target
+Wants=network-online.target inventario-tiendanube.service
 
 [Service]
 User=inventario
-WorkingDirectory=/opt/inventariosmart/apps/backend
+WorkingDirectory=/srv/inventario/apps/backend
 # Un solo proceso: el límite de pedidos se cuenta en su memoria.
-ExecStart=/opt/inventariosmart/.venv/bin/gunicorn config.wsgi --bind 127.0.0.1:3000 --threads 8 --timeout 120
+ExecStart=/srv/inventario/.venv/bin/gunicorn config.wsgi --bind 127.0.0.1:3000 --threads 8 --timeout 120
 Restart=always
 RestartSec=3
 NoNewPrivileges=true

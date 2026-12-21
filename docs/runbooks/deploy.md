@@ -22,10 +22,10 @@ PostgreSQL está en el mismo servidor y no se publica a internet. Sin Docker. Lo
 
 ```bash
 sudo useradd --system --create-home --shell /bin/bash inventario
-sudo install -d -o inventario -g inventario /opt/inventariosmart
+sudo install -d -o inventario -g inventario /srv/inventario
 sudo install -d -o inventario -g inventario -m 700 /var/backups/inventariosmart
-sudo -H -u inventario git clone https://github.com/marcosklein04/inventariosmart.git /opt/inventariosmart
-cd /opt/inventariosmart
+sudo -H -u inventario git clone https://github.com/marcosklein04/inventariosmart.git /srv/inventario
+cd /srv/inventario
 sudo bash deploy/crear-base.sh        # imprime SECRET_KEY, DATABASE_URL y DIRECT_URL, con claves nuevas
 sudo -u inventario install -m 600 /dev/null apps/backend/.env
 sudo -u inventario install -m 600 /dev/null apps/web/.env.production
@@ -54,10 +54,10 @@ Después, los servicios y la publicación:
 
 ```bash
 sudo cp deploy/*.service /etc/systemd/system/
-sudo cp deploy/inventariosmart.cron /etc/cron.d/inventariosmart
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/inventariosmart
-sudo ln -s /etc/nginx/sites-available/inventariosmart /etc/nginx/sites-enabled/
-sudo systemctl daemon-reload && sudo systemctl enable inventariosmart inventariosmart-tiendanube
+sudo cp deploy/inventario.cron /etc/cron.d/inventario
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/inventario
+sudo ln -s /etc/nginx/sites-available/inventario /etc/nginx/sites-enabled/
+sudo systemctl daemon-reload && sudo systemctl enable inventario inventario-tiendanube
 sudo bash deploy/actualizar.sh
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d inventario.softstudio.com.ar
@@ -69,9 +69,9 @@ pantalla interna y probar el respaldo: `sudo -u inventario bash deploy/respaldo.
 Sin `EMAIL_URL` los correos sólo se escriben en el registro, y sin `ANTHROPIC_API_KEY` el asistente contesta que no está
 disponible. El resto funciona igual.
 
-Las alertas (07:00), los reportes (lunes 08:00) y los indicadores (09:00) salen de `/etc/cron.d/inventariosmart`, en hora
+Las alertas (07:00), los reportes (lunes 08:00) y los indicadores (09:00) salen de `/etc/cron.d/inventario`, en hora
 de Buenos Aires. Para correr una a mano: `cd apps/backend && sudo -u inventario ../../.venv/bin/python manage.py alertas`.
-Su resultado: `journalctl -t inventariosmart-tareas`.
+Su resultado: `journalctl -t inventario-tareas`.
 
 ## Traer los datos de Neon
 
@@ -108,7 +108,7 @@ incompleta, a la base de Neon le faltan migraciones de la versión anterior: hay
    | Webhook _customers data request_ | `https://inventario.softstudio.com.ar/api/v1/integrations/tiendanube/webhook/customers`    |
 
 3. En `apps/backend/.env` del servidor, completar `TIENDANUBE_APP_ID`, `TIENDANUBE_CLIENT_SECRET` y `TIENDANUBE_TOKEN_KEY`
-   (`openssl rand -hex 32`), y correr `systemctl restart inventariosmart inventariosmart-tiendanube`.
+   (`openssl rand -hex 32`), y correr `systemctl restart inventario`.
 4. Probar primero con una tienda de demostración: conectar desde **Integraciones**, comprar, cancelar y vender en el
    local, y ver que los dos stocks coincidan después de cada paso.
 
@@ -119,17 +119,17 @@ pedidos entran con la sincronización de cada 10 minutos.
 ## Actualizar
 
 ```bash
-sudo bash /opt/inventariosmart/deploy/actualizar.sh
+sudo bash /srv/inventario/deploy/actualizar.sh
 ```
 
 Baja la última versión, compila, aplica las migraciones, reinicia la API y espera a que responda. Los registros se ven
-con `journalctl -u inventariosmart -f`.
+con `journalctl -u inventario -f`.
 
 ## Respaldo y recuperación
 
 Queda un volcado por día en `/var/backups/inventariosmart`, de los últimos 14 días, **en el mismo disco y sin cifrar**:
 tiene datos de los comercios. Si se pierde el VPS, se pierde también; copiarlo seguido a otro lugar, por ejemplo desde
-una computadora con `scp`. El resultado de cada noche: `journalctl -t inventariosmart-respaldo`. Para volver a uno:
+una computadora con `scp`. El resultado de cada noche: `journalctl -t inventario-respaldo`. Para volver a uno:
 [restore.md](restore.md).
 
 ## Cambiar el plan de un comercio
@@ -142,13 +142,13 @@ La API lee el plan en cada pedido: el cambio aplica sin reiniciar la API.
 
 ## Volver atrás
 
-- **Código:** en `/opt/inventariosmart`, `sudo -H -u inventario git revert <commit>` (o publicar el arreglo en `main`) y
+- **Código:** en `/srv/inventario`, `sudo -H -u inventario git revert <commit>` (o publicar el arreglo en `main`) y
   `sudo bash deploy/actualizar.sh`.
 - **Datos:** desde el respaldo diario: [restore.md](restore.md).
 
 ## Rotación de credenciales
 
-Se cambian en `apps/backend/.env` y se reinicia con `systemctl restart inventariosmart inventariosmart-tiendanube`.
+Se cambian en `apps/backend/.env` y se reinicia con `systemctl restart inventario`.
 
 - **Clave de la base:** `ALTER ROLE app_api PASSWORD '…'` como `postgres`, y la misma en `DATABASE_URL`.
 - **`SECRET_KEY`:** se puede cambiar en cualquier momento; sólo invalida una conexión con Tienda Nube a medio hacer.
