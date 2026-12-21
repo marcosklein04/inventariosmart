@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -12,8 +14,12 @@ import { AppModule } from '../src/app.module';
 import { TokenVerifier } from '../src/auth/firebase.service';
 import type { Identidad } from '../src/auth/provisioning.service';
 import { configurarApp } from '../src/bootstrap';
+import { MODELO_ASISTENTE, ModeloFalso, type PedidoModelo } from '../src/assistant/modelo';
+import { TenantContext } from '../src/auth/tenant-context';
 import { RELOJ } from '../src/common/reloj';
+import { FUENTES_INDICADORES, FuenteFalsa } from '../src/indicators/fuentes';
 import { ReportsCron } from '../src/reports/reports.cron';
+import { TiendaNubeService } from '../src/tiendanube/tiendanube.service';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -90,6 +96,35 @@ export async function crearAppDePrueba(
 }
 
 /** Las mismas pruebas contra la API en Django: BACKEND=django pnpm test:e2e. */
+/** `FuenteFalsa` del proceso de Django: lo que se le asigna viaja por la carpeta de control. */
+function fuenteDjango(carpeta: string, fijar: (cambios: Record<string, unknown>) => void) {
+  const llamadas = join(carpeta, 'fuente.txt');
+  return Object.defineProperties(new FuenteFalsa(), {
+    lecturas: { set: (lecturas: unknown) => fijar({ lecturas }) },
+    fallar: { set: (fallar: boolean) => fijar({ fallar }) },
+    llamadas: { get: () => (existsSync(llamadas) ? readFileSync(llamadas, 'utf8').length : 0) },
+  });
+}
+/** Django le pregunta al `ModeloFalso` de la prueba por HTTP: el guion puede tener funciones. */
+async function servirModelo(modelo: ModeloFalso) {
+  const servidor = createServer((pedido, respuesta) => {
+    const partes: Buffer[] = [];
+    pedido.on('data', (p: Buffer) => partes.push(p));
+    pedido.on('end', () => {
+      const cuerpo = Buffer.concat(partes).toString();
+      const listo = cuerpo
+        ? modelo.responder(JSON.parse(cuerpo) as PedidoModelo)
+        : Promise.resolve(modelo.disponible);
+      listo.then(
+        (r) => respuesta.end(JSON.stringify(r)),
+        () => respuesta.writeHead(500).end(),
+      );
+    });
+  });
+  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const { port } = servidor.address() as AddressInfo;
+  return { url: `http://127.0.0.1:${port}`, cerrar: () => servidor.close() };
+}
 async function crearAppDjango(
   ajustar: (modulo: TestingModuleBuilder) => TestingModuleBuilder,
 ): Promise<AppDePrueba> {
@@ -97,7 +132,14 @@ async function crearAppDjango(
   const control: Record<string, unknown> = {};
   const fijar = (cambios: Record<string, unknown>) =>
     writeFileSync(join(carpeta, 'control.json'), JSON.stringify(Object.assign(control, cambios)));
-  const dobles = new Map<unknown, unknown>([[Mailer, correoDjango(carpeta, fijar)]]);
+  const modelo = new ModeloFalso();
+  const servidorModelo = await servirModelo(modelo);
+  fijar({ modelo: servidorModelo.url });
+  const dobles = new Map<unknown, unknown>([
+    [MODELO_ASISTENTE, modelo],
+    [Mailer, correoDjango(carpeta, fijar)],
+    [FUENTES_INDICADORES, [fuenteDjango(carpeta, fijar)]],
+  ]);
   const modulo = {
     overrideProvider: (que: unknown) => ({
       useValue: (valor: unknown) => {
@@ -131,8 +173,18 @@ async function crearAppDjango(
   const http = () => request(`http://127.0.0.1:${puerto}`);
   const tarea =
     (nombre: string) =>
-    async (...argumentos: unknown[]): Promise<unknown> =>
-      (await http().post('/api/v1/_test/tarea').send({ nombre, argumentos }).expect(200)).body;
+    async (...argumentos: unknown[]): Promise<unknown> => {
+      const r = await http().post('/api/v1/_test/tarea').send({ nombre, argumentos });
+      if (r.status !== 200) throw new Error((r.body as { message: string }).message);
+      return r.body;
+    };
+  const enviarStock = tarea('tiendanube-stock');
+  dobles.set(TiendaNubeService, { enviarStock: () => enviarStock(TenantContext.requerido()) });
+  const config: Record<string, unknown> = {};
+  dobles.set(ConfigService, {
+    set: (nombre: string, valor: unknown) =>
+      fijar({ config: Object.assign(config, { [nombre]: valor }) }),
+  });
   dobles.set(ReportsCron, { correr: tarea('reportes') });
   const app = {
     get(que: unknown) {
@@ -146,6 +198,7 @@ async function crearAppDjango(
     http,
     limpiar: async () => {
       servidor.kill();
+      servidorModelo.cerrar();
       await limpiarBase();
       await prisma.onModuleDestroy();
       rmSync(carpeta, { recursive: true, force: true });
@@ -158,13 +211,15 @@ function correoDjango(carpeta: string, fijar: (cambios: Record<string, unknown>)
   const rechazados = new Set<string>();
   const avisar = () => fijar({ rechazarA: [...rechazados] });
   const archivo = join(carpeta, 'correos.jsonl');
+  // El mismo arreglo siempre: las pruebas lo vacían con `length = 0`.
+  const enviados: unknown[] = [];
+  let leidos = 0;
   return {
     get enviados() {
-      if (!existsSync(archivo)) return [];
-      return readFileSync(archivo, 'utf8')
-        .trim()
-        .split('\n')
-        .map((l) => JSON.parse(l) as unknown);
+      const lineas = existsSync(archivo) ? readFileSync(archivo, 'utf8').trim().split('\n') : [];
+      enviados.push(...lineas.slice(leidos).map((l) => JSON.parse(l) as unknown));
+      leidos = lineas.length;
+      return enviados;
     },
     set configurado(si: boolean) {
       fijar({ configurado: si });

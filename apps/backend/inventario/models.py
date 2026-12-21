@@ -482,7 +482,7 @@ class IndicadorEconomico(models.Model):
 class IndicadorActualizacion(models.Model):
     """Última consulta a cada fuente de indicadores (HU-15): evita llamarlas en cada pedido."""
 
-    fuente = models.CharField(max_length=40)
+    fuente = models.CharField(primary_key=True, max_length=40)
     # Última consulta que respondió bien.
     actualizado_en = models.DateTimeField(null=True, blank=True)
     # Último intento, haya respondido o no.

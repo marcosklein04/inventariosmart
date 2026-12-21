@@ -2,15 +2,20 @@ from django.urls import path
 
 from .alertas import views as alertas
 from .analisis import views as analisis
+from .asistente import views as asistente
 from .cuenta import views as cuenta
 from .exportar import views as exportar
 from .gastos import views as gastos
 from .importacion import views as importacion
+from .indicadores import views as indicadores
 from .movimientos import views as movimientos
 from .ordenes import views as ordenes
 from .productos import views as productos
 from .proveedores import views as proveedores
+from .remarcacion import views as remarcacion
 from .reportes import views as reportes
+from .tiendanube import services as tienda_nube
+from .tiendanube import views as tiendanube
 
 urlpatterns = [
     path("health", cuenta.Health.as_view()),
@@ -61,6 +66,28 @@ urlpatterns = [
     path("reports/weekly/<str:id>/resend", reportes.ReenviarReporte.as_view()),
     path("supplier-comparison", analisis.Comparador.as_view()),
     path("products/<str:id>/supplier-comparison", analisis.ComparadorProducto.as_view()),
+    path("indicators", indicadores.Indicadores.as_view()),
+    path("insights/inflation", analisis.Inflacion.as_view()),
+    path("repricing/preview", remarcacion.VistaPrevia.as_view()),
+    path("repricing/apply", remarcacion.Aplicar.as_view()),
+    path("repricing/batches", remarcacion.Lotes.as_view()),
+    path("repricing/batches/<str:id>", remarcacion.LoteDetalle.as_view()),
+    path("repricing/batches/<str:id>/revert", remarcacion.Deshacer.as_view()),
+    path("assistant/messages", asistente.Mensajes.as_view()),
+    path("assistant/conversations", asistente.Conversaciones.as_view()),
+    path("assistant/conversations/<str:id>", asistente.ConversacionDetalle.as_view()),
+    path("integrations/tiendanube", tiendanube.Integracion.as_view()),
+    path("integrations/tiendanube/connect", tiendanube.Conectar.as_view()),
+    path("integrations/tiendanube/callback", tiendanube.Volver.as_view()),
+    path("integrations/tiendanube/sync", tiendanube.Sincronizar.as_view()),
+    path("integrations/tiendanube/stock", tiendanube.ActivarStock.as_view()),
+    path("integrations/tiendanube/orders/<str:id>/register", tiendanube.RegistrarPedido.as_view()),
+    path("integrations/tiendanube/webhook", tiendanube.Aviso.as_view()),
+    path(
+        "integrations/tiendanube/webhook/store-redact",
+        tiendanube.Aviso.as_view(hacer=tienda_nube.borrar_tienda),
+    ),
+    path("integrations/tiendanube/webhook/customers", tiendanube.AvisoCompradores.as_view()),
     path("export/products", exportar.Productos.as_view()),
     path("export/movements", exportar.Movimientos.as_view()),
     path("export/profitability", exportar.Rentabilidad.as_view()),

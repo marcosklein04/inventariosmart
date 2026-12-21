@@ -40,8 +40,7 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='IndicadorActualizacion',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('fuente', models.CharField(max_length=40)),
+                ('fuente', models.CharField(max_length=40, primary_key=True, serialize=False)),
                 ('actualizado_en', models.DateTimeField(blank=True, null=True)),
                 ('intentado_en', models.DateTimeField(blank=True, null=True)),
                 ('ultimo_error', models.CharField(blank=True, max_length=300, null=True)),

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env()
@@ -73,6 +74,27 @@ CORREO_CONFIGURADO = bool(env.str("EMAIL_URL", ""))
 vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
 DEFAULT_FROM_EMAIL = env.str("MAIL_FROM", "InventarioSmart <no-responder@localhost>")
 EMAIL_TIMEOUT = 10
+
+# Indicadores oficiales (HU-15).
+INDEC_API_URL = env.str("INDEC_API_URL", "https://apis.datos.gob.ar/series/api")
+BCRA_API_URL = env.str("BCRA_API_URL", "https://api.bcra.gob.ar/estadisticas/v4.0")
+
+# Asistente (HU-08): sin clave, responde que no está disponible.
+ANTHROPIC_API_KEY = env.str("ANTHROPIC_API_KEY", "").strip()
+ANTHROPIC_MODEL = env.str("ANTHROPIC_MODEL", "claude-sonnet-5")
+ASISTENTE_LIMITE_DIARIO = env.int("ASISTENTE_LIMITE_DIARIO", 50)
+
+# Tienda Nube (HU-20). Sin las tres claves, la integración figura como no disponible.
+TIENDANUBE_APP_ID = env.str("TIENDANUBE_APP_ID", "").strip()
+TIENDANUBE_CLIENT_SECRET = env.str("TIENDANUBE_CLIENT_SECRET", "").strip()
+# Cifra los tokens guardados. Si cambia, las tiendas se tienen que volver a conectar.
+TIENDANUBE_TOKEN_KEY = env.str("TIENDANUBE_TOKEN_KEY", "").strip()
+if TIENDANUBE_TOKEN_KEY and len(TIENDANUBE_TOKEN_KEY) < 32:
+    raise ImproperlyConfigured("TIENDANUBE_TOKEN_KEY debe tener al menos 32 caracteres")
+TIENDANUBE_API_URL = env.str("TIENDANUBE_API_URL", "https://api.tiendanube.com/2026-11")
+TIENDANUBE_APPS_URL = env.str("TIENDANUBE_APPS_URL", "https://www.tiendanube.com/apps")
+# Dirección pública de la API, para los avisos de Tienda Nube. Sin definir, la de la web.
+API_URL = env.str("API_URL", "") or WEB_URL
 
 
 def _proyecto_firebase():

@@ -61,12 +61,25 @@ def como_sistema():
 
 
 @contextmanager
-def como_comercio(tenant: Tenant):
-    """Transacción de un comercio fuera de un pedido: tareas programadas y avisos externos."""
+def en_nombre_de(tenant: Tenant):
+    """Fija el comercio fuera de un pedido, sin abrir una transacción."""
     ficha = _actual.set(tenant)
     try:
-        with transaction.atomic():
-            _fijar(tenant.comercio_id)
-            yield
+        yield
     finally:
         _actual.reset(ficha)
+
+
+@contextmanager
+def en_transaccion():
+    """Transacción del comercio en curso, para lo que no puede hacerse en una sola."""
+    with transaction.atomic():
+        _fijar(requerido().comercio_id)
+        yield
+
+
+@contextmanager
+def como_comercio(tenant: Tenant):
+    """Transacción de un comercio fuera de un pedido: tareas programadas."""
+    with en_nombre_de(tenant), en_transaccion():
+        yield

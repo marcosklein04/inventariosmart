@@ -1,13 +1,14 @@
 from rest_framework import serializers
 from rest_framework.response import Response
 
+from .. import tiempo
 from ..api import Vista, iso, permite
 from ..cursor import por_nombre, por_posicion
 from ..models import Producto
 from ..productos.services import buscar, obtener
 from ..tiempo import mes_actual
 from ..validadores import Dias, Mes, PaginaSerializer
-from . import comparador, panel, quiebres, rentabilidad, stock_parado
+from . import comparador, inflacion, panel, quiebres, rentabilidad, stock_parado
 
 
 class MesSerializer(serializers.Serializer):
@@ -95,3 +96,24 @@ class ComparadorProducto(Vista):
     @permite("DUENIO", plan="PREMIUM")
     def get(self, request, id):
         return Response(comparador.de_producto(obtener(self.kwargs["id"])))
+
+
+class InflacionSerializer(serializers.Serializer):
+    desde = Mes(required=False)
+    hasta = Mes(required=False)
+
+    def validate(self, datos):
+        if len(datos) == 2:
+            if datos["desde"] > datos["hasta"]:
+                raise serializers.ValidationError(
+                    {"desde": "El mes inicial no puede ser posterior al final."}
+                )
+            if tiempo.meses_entre(datos["desde"], datos["hasta"]) + 1 > inflacion.MESES_MAX:
+                raise serializers.ValidationError({"hasta": inflacion.MUY_LARGO})
+        return datos
+
+
+class Inflacion(Vista):
+    @permite("DUENIO", "CONTADOR", plan="PRO")
+    def get(self, request):
+        return Response(inflacion.comparar(**self.consulta(InflacionSerializer)))

@@ -1,7 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import type { RemarcacionApply } from '@inventariosmart/shared';
-import { TenantContext } from '../src/auth/tenant-context';
-import { RepricingService } from '../src/repricing/repricing.service';
 import { type AppDePrueba, conCargaExclusiva, crearAppDePrueba, persona } from './helpers';
 
 interface Item {
@@ -319,25 +316,13 @@ describe('bulk-repricing: remarcación asistida (e2e)', () => {
 
     it('dos aplicaciones simultáneas sobre los mismos productos dejan un solo lote', async () => {
       const id = await crearProducto({ codigo: 'SIM', precioVenta: 1000, costoReposicion: 500 });
-      const servicio = t.app.get(RepricingService);
-      const pedido: RemarcacionApply = {
+      const pedido = {
         criterio: 'PORCENTAJE',
         parametros: { porcentaje: 10 },
         items: [{ productoId: id, precioActual: '1000.00', precioNuevo: '1100.00' }],
       };
-      const contexto = {
-        comercioId: comercio['a']!,
-        usuarioId: usuario['a']!,
-        rol: 'DUENIO' as const,
-        plan: 'PRO' as const,
-      };
-      const resultados = await Promise.allSettled([
-        TenantContext.correr(contexto, () => servicio.aplicar(pedido)),
-        TenantContext.correr(contexto, () => servicio.aplicar(pedido)),
-      ]);
-      expect(resultados.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
-      const rechazo = resultados.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-      expect(rechazo.reason.getStatus()).toBe(409);
+      const resultados = await Promise.all([aplicar(pedido), aplicar(pedido)]);
+      expect(resultados.map((r) => r.status).sort()).toEqual([201, 409]);
       expect(await precioDe(id)).toBe('1100.00');
       expect(await historialDe(id)).toHaveLength(2);
       await t.http().delete(`/api/v1/products/${id}`).set(auth(duenioA)).expect(200);

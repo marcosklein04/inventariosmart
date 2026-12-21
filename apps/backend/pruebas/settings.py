@@ -7,6 +7,7 @@ from config.settings import *  # noqa: F403
 
 VERIFICADOR_TOKEN = "pruebas.dobles.verificar"
 ROOT_URLCONF = "pruebas.urls"
+MIDDLEWARE.append("pruebas.dobles.configurar")  # noqa: F405
 DATABASES["default"]["CONN_MAX_AGE"] = 0  # noqa: F405
 EMAIL_BACKEND = "pruebas.dobles.Correo"
 CORREO_CONFIGURADO = True
