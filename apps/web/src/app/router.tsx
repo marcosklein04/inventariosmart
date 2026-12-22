@@ -7,6 +7,7 @@ import { RequireRole } from '@/features/auth/RequireRole';
 import { ComercioPage } from '@/features/config/ComercioPage';
 import { IntegracionesPage } from '@/features/config/IntegracionesPage';
 import { PlanPage } from '@/features/config/PlanPage';
+import { TutorialPage } from '@/features/tutorial/TutorialPage';
 import { GastoFormPage } from '@/features/gastos/GastoFormPage';
 import { GastosPage } from '@/features/gastos/GastosPage';
 import { UsuariosPage } from '@/features/config/UsuariosPage';
@@ -87,6 +88,7 @@ export const router = createBrowserRouter([
           { path: '/', element: <HomePage /> },
           { path: '/movimientos', element: <MovimientosPage /> },
           { path: '/configuracion/plan', element: <PlanPage /> },
+          { path: '/tutorial', element: <TutorialPage /> },
           {
             element: <RequireRole roles={['DUENIO', 'CONTADOR']} />,
             children: [

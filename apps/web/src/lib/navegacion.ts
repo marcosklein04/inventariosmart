@@ -25,7 +25,8 @@ export type IconoNav =
   | 'usuarios'
   | 'comercio'
   | 'integraciones'
-  | 'plan';
+  | 'plan'
+  | 'tutorial';
 
 export interface ItemNav {
   to: string;
@@ -66,6 +67,7 @@ const ITEM = {
     icono: 'integraciones',
   },
   plan: { to: RUTA_PLAN, etiqueta: 'Plan', icono: 'plan' },
+  tutorial: { to: '/tutorial', etiqueta: 'Tutorial', icono: 'tutorial' },
 } as const satisfies Record<IconoNav, ItemNav>;
 
 /** Secciones de la barra lateral; las vacías no se devuelven (D3). */
@@ -113,6 +115,7 @@ export function seccionesDeNavegacion({ rol, plan }: { rol: Rol; plan: Plan }): 
         ...si(duenio, ITEM.comercio),
         ...si(duenio && pro, ITEM.integraciones),
         ITEM.plan,
+        ITEM.tutorial,
       ],
     },
   ];
