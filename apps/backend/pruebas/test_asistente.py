@@ -778,6 +778,15 @@ class Asistente(Prueba):
         )
         self.enviar({"mensaje": "Otro día"}, self.carlos)
 
+    def test_21b_limite_diario_entre_todos_los_comercios(self):
+        self.enviar({"mensaje": "Una consulta de otro comercio"}, self.carlos)
+        self.modelo.reiniciar()
+        with self.settings(ASISTENTE_LIMITE_GLOBAL=1):
+            r = self.enviar({"mensaje": "¿Qué tengo que reponer?"}, espera=429)
+        self.assertEqual(r["code"], "LIMITE_ALCANZADO")
+        self.assertEqual(self.modelo.pedidos, [])
+        self.enviar({"mensaje": "¿Qué tengo que reponer?"})
+
     # --- Plan, permisos y aislamiento ---
 
     def test_22_cp_08_5_los_planes_free_y_pro_reciben_402_y_no_se_consulta_al_modelo(self):

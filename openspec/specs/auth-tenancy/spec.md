@@ -34,10 +34,10 @@ El sistema SHALL aceptar como credencial únicamente un ID token válido del pro
 - **THEN** la API responde 401 con `{ code: "NO_AUTENTICADO", message }` y no expone ningún dato
 
 ### Requirement: Alta automática del comercio en el primer ingreso
-El sistema SHALL crear, en la primera solicitud autenticada de una identidad desconocida y sin invitación pendiente, un Comercio con plan FREE y nombre provisorio y un Usuario con rol DUENIO vinculado a esa identidad, en una única transacción (RN-10, HU-14 criterio 1).
+El sistema SHALL crear, en la primera solicitud autenticada de una identidad desconocida, con el email verificado y sin invitación pendiente, un Comercio con plan FREE y nombre provisorio y un Usuario con rol DUENIO vinculado a esa identidad, en una única transacción (RN-10, HU-14 criterio 1).
 
 #### Scenario: CP-11.2 Primer ingreso crea comercio y dueño
-- **GIVEN** una identidad válida que nunca ingresó y cuyo email no tiene invitación pendiente
+- **GIVEN** una identidad válida que nunca ingresó, con el email verificado y sin invitación pendiente
 - **WHEN** consulta `GET /api/v1/me`
 - **THEN** existe un comercio nuevo con plan FREE, el usuario queda como DUENIO activo de ese comercio y la respuesta lo refleja con `onboardingPendiente: true`
 
@@ -55,6 +55,11 @@ El sistema SHALL crear, en la primera solicitud autenticada de una identidad des
 - **GIVEN** un DUENIO
 - **WHEN** envía `PATCH /api/v1/comercio` con nombre, CUIT o alícuota de IVA por defecto
 - **THEN** los datos se actualizan y la respuesta devuelve el comercio completo; un EMPLEADO o CONTADOR recibe 403
+
+#### Scenario: CP-11.2e Primer ingreso con el email sin verificar
+- **GIVEN** una cuenta creada con email y contraseña que nunca ingresó y todavía no verificó el email
+- **WHEN** consulta `GET /api/v1/me`
+- **THEN** la API responde 409 con `code: "EMAIL_SIN_VERIFICAR"`, no se crea ningún comercio, y la web y la app ofrecen enviar el correo de verificación y volver a intentar
 
 ### Requirement: Aislamiento de datos por comercio
 El sistema SHALL devolver, crear, modificar o eliminar únicamente datos del comercio al que pertenece el usuario autenticado, en todo endpoint de negocio, y SHALL garantizarlo también en la base de datos mediante políticas de seguridad por fila, de modo que una consulta que omita el filtro por comercio no devuelva filas de otro comercio (RN-10, RNF-10).

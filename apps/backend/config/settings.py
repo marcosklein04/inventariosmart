@@ -47,6 +47,15 @@ DATABASES = {
 if env.str("DIRECT_URL", ""):
     DATABASES["duenio"] = env.db_url("DIRECT_URL")
 
+# Guarda los límites de uso. Con las 300 entradas que trae Django, unas pocas direcciones alcanzan para
+# que se borren las cuentas de las demás.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
+    }
+}
+
 LANGUAGE_CODE = "es-ar"
 TIME_ZONE = "America/Argentina/Buenos_Aires"
 USE_TZ = True
@@ -90,8 +99,12 @@ BCRA_API_URL = env.str("BCRA_API_URL", "https://api.bcra.gob.ar/estadisticas/v4.
 ANTHROPIC_API_KEY = env.str("ANTHROPIC_API_KEY", "").strip()
 ANTHROPIC_MODEL = env.str("ANTHROPIC_MODEL", "claude-sonnet-5")
 ASISTENTE_LIMITE_DIARIO = env.int("ASISTENTE_LIMITE_DIARIO", 50)
-if ASISTENTE_LIMITE_DIARIO < 1:
-    raise ImproperlyConfigured("ASISTENTE_LIMITE_DIARIO debe ser 1 o más")
+# El primero es por comercio; el segundo, entre todos: acota lo que se gasta en un día.
+ASISTENTE_LIMITE_GLOBAL = env.int("ASISTENTE_LIMITE_GLOBAL", 500)
+if ASISTENTE_LIMITE_DIARIO < 1 or ASISTENTE_LIMITE_GLOBAL < 1:
+    raise ImproperlyConfigured(
+        "ASISTENTE_LIMITE_DIARIO y ASISTENTE_LIMITE_GLOBAL deben ser 1 o más"
+    )
 
 # Tiendas online (HU-20). Cifra las credenciales guardadas; sin ella no se ofrece ninguna. Si
 # cambia, las tiendas se tienen que volver a conectar.
@@ -99,7 +112,7 @@ TOKENS_KEY = env.str("TOKENS_KEY", "").strip()
 if TOKENS_KEY and len(TOKENS_KEY) < 32:
     raise ImproperlyConfigured("TOKENS_KEY debe tener al menos 32 caracteres")
 # Tienda Nube y Mercado Libre piden además los datos de la aplicación creada en cada una.
-# WooCommerce no: cada dueño autoriza unas claves desde su WordPress.
+# WooCommerce no: cada dueño pega unas claves creadas en su WordPress.
 TIENDANUBE_APP_ID = env.str("TIENDANUBE_APP_ID", "").strip()
 TIENDANUBE_CLIENT_SECRET = env.str("TIENDANUBE_CLIENT_SECRET", "").strip()
 TIENDANUBE_API_URL = env.str("TIENDANUBE_API_URL", "https://api.tiendanube.com/2026-11")
@@ -108,8 +121,7 @@ MERCADOLIBRE_APP_ID = env.str("MERCADOLIBRE_APP_ID", "").strip()
 MERCADOLIBRE_CLIENT_SECRET = env.str("MERCADOLIBRE_CLIENT_SECRET", "").strip()
 MERCADOLIBRE_API_URL = env.str("MERCADOLIBRE_API_URL", "https://api.mercadolibre.com")
 MERCADOLIBRE_AUTH_URL = env.str("MERCADOLIBRE_AUTH_URL", "https://auth.mercadolibre.com.ar")
-# Dirección pública de la API, para los avisos de Tienda Nube y las claves de WooCommerce. Sin
-# definir, la de la web.
+# Dirección pública de la API, para los avisos de Tienda Nube. Sin definir, la de la web.
 API_URL = env.str("API_URL", "") or WEB_URL
 
 

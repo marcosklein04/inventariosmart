@@ -2,13 +2,20 @@
 repetidos, ediciones, revisión, pausas) ya lo recorre test_tiendanube."""
 
 import json
+import socket
+import threading
+import time
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from itertools import count
 from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 import requests
-from django.test import override_settings
+from django.core.cache import cache
+from django.test import SimpleTestCase, override_settings
+
+from inventario.tiendas import comun, woocommerce
 
 from .base import Prueba, persona
 
@@ -17,7 +24,7 @@ numeros = count(7_000_000)
 
 def _respuesta(estado, cuerpo, cabeceras=None):
     r = requests.Response()
-    r.status_code, r._content = estado, json.dumps(cuerpo).encode()
+    r.status_code, r.raw = estado, BytesIO(json.dumps(cuerpo).encode())
     r.headers.update(cabeceras or {})
     return r
 
@@ -109,7 +116,7 @@ class MercadoLibreRecorrido(Prueba):
     @classmethod
     def setUpClass(cls):
         cls.ml = MercadoLibre()
-        cls.enterClassContext(mock.patch("requests.request", cls.ml.pedir))
+        cls.enterClassContext(mock.patch("requests.Session.request", cls.ml.pedir))
         cls.enterClassContext(
             override_settings(
                 MERCADOLIBRE_APP_ID="app-1",
@@ -279,7 +286,7 @@ class WooCommerceRecorrido(Prueba):
     @classmethod
     def setUpClass(cls):
         cls.wc = WooCommerce()
-        cls.enterClassContext(mock.patch("requests.request", cls.wc.pedir))
+        cls.enterClassContext(mock.patch("requests.Session.request", cls.wc.pedir))
         cls.enterClassContext(mock.patch("socket.getaddrinfo", _resolver))
         cls.enterClassContext(override_settings(TOKENS_KEY="k" * 40))
         super().setUpClass()
@@ -308,32 +315,27 @@ class WooCommerceRecorrido(Prueba):
         lista = self.get("/integrations", self.ana).json()
         return next(e for e in lista if e["plataforma"] == "woocommerce")
 
-    def claves(self, user_id, espera=200):
-        datos = {
-            "key_id": 1,
-            "user_id": user_id,
-            "consumer_key": "ck_1",
-            "consumer_secret": "cs_1",
-            "key_permissions": "read_write",
-        }
-        return self.post(f"{self.RUTA}/webhook/keys", None, datos, espera=espera)
+    def conectar(self, url, quien=None, clave="ck_1", secreto="cs_1", espera=200):
+        datos = {"url": url, "clave": clave, "secreto": secreto}
+        return self.post(f"{self.RUTA}/connect", quien or self.ana, datos, espera=espera).json()
 
     def stock(self, producto):
         return self.get(f"/products/{producto}", self.ana).json()["stockActual"]
 
     def test_01_la_direccion_tiene_que_ser_una_tienda_publica(self):
         for url in ("http://tienda.test", "https://interna.test", "https://wp.test", "https://u:p@tienda.test"):
-            self.post(f"{self.RUTA}/connect", self.ana, {"url": url}, espera=400)
-        self.post(f"{self.RUTA}/connect", self.gratis, {"url": "https://tienda.test"}, espera=402)
+            self.conectar(url, espera=400)
+        self.conectar("https://tienda.test", self.gratis, espera=402)
 
-    def test_02_las_claves_llegan_firmadas_y_conectan(self):
-        url = self.post(f"{self.RUTA}/connect", self.ana, {"url": "https://tienda.test/"}).json()["url"]
-        q = _consulta(urlparse(url))
-        self.assertTrue(url.startswith("https://tienda.test/wc-auth/v1/authorize?"))
-        self.assertTrue(q["callback_url"].endswith("/api/v1/integrations/woocommerce/webhook/keys"))
-        self.claves("woocommerce:alterada", espera=400)
+    def test_02_conecta_solo_quien_tiene_las_claves_de_la_tienda(self):
+        # Sin claves no hay enlace para mandarle al administrador de otra tienda.
+        r = self.post(f"{self.RUTA}/connect", self.ana, {"url": "https://tienda.test"}, espera=400)
+        self.assertIn("clave", r.json()["details"])
+        self.post(f"{self.RUTA}/webhook/keys", None, {"user_id": "x"}, espera=404)
+        self.conectar("https://tienda.test", clave="ck_otra", espera=400)
         self.assertIsNone(self.estado()["tienda"])
-        self.claves(q["user_id"])
+        url = self.conectar("https://tienda.test/")["url"]
+        self.assertTrue(url.endswith("/configuracion/integraciones?plataforma=woocommerce"))
         self.post(f"{self.RUTA}/sync", self.ana, {})
         e = self.estado()
         self.assertIncluye(e, {"vinculados": 3, "sinVincular": 0})
@@ -380,6 +382,68 @@ class WooCommerceRecorrido(Prueba):
         self.post(f"{self.RUTA}/sync", self.ana, {})
         self.assertEqual(self.stock(self.campera), 5)
 
-    def test_05_desconectar_no_pide_plan(self):
+    def test_05_una_tienda_lenta_ocupa_un_solo_hilo(self):
+        comercio = self.get("/me", self.ana).json()["comercio"]["id"]
+        cache.add(f"turno:{comercio}", 1)
+        self.post(f"{self.RUTA}/sync", self.ana, {}, espera=409)
+        cache.delete(f"turno:{comercio}")
+        self.post(f"{self.RUTA}/sync", self.ana, {})
+        self.post(f"{self.RUTA}/sync", self.ana, {})
+
+    def test_06_desconectar_no_pide_plan(self):
         self.delete(self.RUTA, self.ana, espera=204)
         self.assertIsNone(self.estado()["tienda"])
+
+
+class TiendaHostil(SimpleTestCase):
+    """La dirección de WooCommerce la elige el dueño: puede ser un servidor hecho para molestar."""
+
+    def test_1_una_respuesta_de_a_un_byte_se_corta(self):
+        servidor = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(servidor.close)
+
+        def gotear():
+            conexion, _ = servidor.accept()
+            with conexion:
+                try:
+                    conexion.sendall(b"HTTP/1.1 200 OK\r\nX: ")
+                    for _ in range(100):
+                        conexion.sendall(b"a")
+                        time.sleep(0.1)
+                except OSError:
+                    pass
+
+        threading.Thread(target=gotear, daemon=True).start()
+        inicio = time.monotonic()
+        with (
+            mock.patch.object(comun, "PLAZO_LLAMADA", 0.5),
+            self.assertRaises(comun.ErrorTienda),
+        ):
+            comun.llamar("GET", f"http://127.0.0.1:{servidor.getsockname()[1]}/", lambda r: r)
+        self.assertLess(time.monotonic() - inicio, 5)
+
+    def test_2_una_respuesta_enorme_se_corta(self):
+        with (
+            mock.patch("requests.Session.request", lambda *_, **__: _respuesta(200, "x" * 100)),
+            mock.patch.object(comun, "MAX_RESPUESTA", 50),
+            self.assertRaisesRegex(comun.ErrorTienda, "grande"),
+        ):
+            comun.llamar("GET", "https://tienda.test", lambda r: r)
+
+    def test_3_las_paginas_y_el_tiempo_tienen_tope(self):
+        fila = {"id": 1, "type": "simple", "sku": "A"}
+        pedir = mock.Mock(side_effect=lambda *_, **__: _respuesta(200, [fila], {"X-WP-TotalPages": "9" * 9}))
+        acceso = woocommerce.Acceso("https://tienda.test", "ck_1", "cs_1")
+        with (
+            mock.patch("requests.Session.request", pedir),
+            mock.patch("socket.getaddrinfo", _resolver),
+            mock.patch.object(woocommerce, "MAX_PAGINAS", 3),
+        ):
+            with self.assertRaisesRegex(comun.ErrorTienda, "páginas"):
+                list(woocommerce.variantes(acceso))
+            self.assertEqual(pedir.call_count, 3)
+            # El plazo de afuera rige sobre el de adentro.
+            with comun.plazo(-1), comun.plazo(60):
+                with self.assertRaisesRegex(comun.ErrorTienda, "tardó"):
+                    list(woocommerce.variantes(acceso))
+        self.assertEqual(pedir.call_count, 3)

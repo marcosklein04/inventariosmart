@@ -17,8 +17,10 @@ class PorPasos:
 
 
 class ConectarSerializer(serializers.Serializer):
-    # Sólo WooCommerce: la dirección de la tienda.
+    # Sólo WooCommerce: la dirección de la tienda y las claves creadas en ella.
     url = TextoOpcional(max_length=300)
+    clave = TextoOpcional(max_length=200)
+    secreto = TextoOpcional(max_length=200)
 
 
 class VueltaSerializer(serializers.Serializer):
@@ -43,8 +45,8 @@ class Integracion(PorPasos, Vista):
 class Conectar(PorPasos, Vista):
     @permite("DUENIO", plan="PRO")
     def post(self, request, plataforma):
-        url = self.cuerpo(ConectarSerializer).get("url")
-        return Response({"url": services.url_para_conectar(plataforma, url)})
+        datos = self.cuerpo(ConectarSerializer)
+        return Response({"url": services.url_para_conectar(plataforma, **datos)})
 
 
 class Volver(PorPasos, Vista):
@@ -92,10 +94,4 @@ class AvisoCompradores(VistaPublica):
     compradores."""
 
     def post(self, request):
-        return Response()
-
-
-class ClavesWoo(PorPasos, VistaPublica):
-    def post(self, request):
-        services.recibir_claves(request.body)
         return Response()

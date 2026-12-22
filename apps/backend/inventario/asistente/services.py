@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from django.conf import settings
 
-from .. import errores, tiempo
+from .. import errores, tenant, tiempo
 from ..api import iso
 from ..campos import ahora
 from ..models import Conversacion, MensajeAsistente
@@ -60,6 +60,15 @@ def _verificar_limite(momento):
         raise errores.limite_alcanzado(
             f"Llegaste al límite de {limite} consultas por día al asistente. Se renueva mañana.",
             {"limite": limite, "renuevaEn": iso(hoy + tiempo.DIA)},
+        )
+    # Entre todos los comercios: crear uno es gratis y la clave de IA es una sola.
+    with tenant.como_sistema():
+        usadas = MensajeAsistente.todos.filter(rol="USUARIO", creado_en__gte=hoy).count()
+    if usadas >= settings.ASISTENTE_LIMITE_GLOBAL:
+        log.warning("El asistente llegó a ASISTENTE_LIMITE_GLOBAL (%d)", usadas)
+        raise errores.limite_alcanzado(
+            "El asistente llegó a su límite de consultas por hoy. Se renueva mañana.",
+            {"renuevaEn": iso(hoy + tiempo.DIA)},
         )
 
 

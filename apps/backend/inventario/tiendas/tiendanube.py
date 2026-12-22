@@ -41,7 +41,7 @@ def por_vencer(credenciales):
     return False
 
 
-def url_de_autorizacion(estado, url=None):
+def url_de_autorizacion(estado):
     app = quote(settings.TIENDANUBE_APP_ID, safe="")
     return f"{settings.TIENDANUBE_APPS_URL}/{app}/authorize?state={quote(estado, safe='')}"
 

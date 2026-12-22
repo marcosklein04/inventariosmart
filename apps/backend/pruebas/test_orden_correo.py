@@ -2,8 +2,9 @@
 
 from decimal import Decimal
 from types import SimpleNamespace
+from unittest import mock
 
-from inventario import correo
+from inventario import correo, errores
 from inventario.calculo import en_pesos
 from inventario.ordenes.services import redactar
 
@@ -57,3 +58,12 @@ class OrdenCorreo(Prueba):
         html = correo.armar("orden", "Asunto", cuerpo=cuerpo)["html"]
         self.assertIn("a &lt;b&gt; &amp; &quot;c&quot;", html)
         self.assertEqual(en_pesos(Decimal("1234567.5")), "$ 1.234.567,50")
+
+    def test_03_el_cupo_diario_cuenta_destinatarios_y_es_de_cada_comercio(self):
+        with mock.patch.object(correo, "LIMITE_DIARIO", 5):
+            correo.usar_cupo("a", 3)
+            correo.usar_cupo("a", 2)
+            with self.assertRaises(errores.ErrorApi) as e:
+                correo.usar_cupo("a", 1)
+            self.assertEqual(e.exception.code, "LIMITE_ALCANZADO")
+            correo.usar_cupo("b", 5)

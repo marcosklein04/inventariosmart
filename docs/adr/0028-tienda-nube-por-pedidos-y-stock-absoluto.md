@@ -38,5 +38,8 @@ stock. Las tablas pasan a `tienda`, `tienda_variante` y `tienda_pedido`, con la 
 - Mercado Libre y WooCommerce no mandan avisos: los pedidos se leen cada minuto.
 - Mercado Libre: el permiso dura 6 horas y se renueva solo, con la fila bloqueada porque el refresh sirve una vez. Las
   publicaciones de Full cuentan como varios depósitos: su stock no se envía.
-- WooCommerce: el dueño autoriza unas claves desde su WordPress, que las manda a la API firmadas con el comercio. La
-  dirección tiene que ser HTTPS y pública, y se revisa antes de cada llamada.
+- WooCommerce: el dueño crea unas claves en su WordPress y las pega en Integraciones. No se usa la pantalla de
+  autorización de WooCommerce: su enlace dice a qué comercio van las claves, y alguien podría mandarle el suyo al
+  administrador de otra tienda. La dirección tiene que ser HTTPS y pública, y se revisa antes de cada llamada.
+- La tienda WooCommerce es un servidor ajeno: cada llamada, cada respuesta y cada sincronización tienen un tope, y cada
+  comercio ocupa un solo hilo de la API.

@@ -10,23 +10,24 @@ import hmac
 import json
 import logging
 import os
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from decimal import Decimal
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.conf import settings
 from django.core import signing
+from django.core.cache import cache
 from django.db import IntegrityError, connection
 
 from .. import errores, planes, tenant, tiempo
 from ..api import iso
 from ..campos import ahora
-from ..models import Comercio, Movimiento, Producto, Tienda, TiendaPedido, TiendaVariante
+from ..models import Movimiento, Producto, Tienda, TiendaPedido, TiendaVariante
 from ..movimientos import services as movimientos
 from ..productos.services import normalizar_codigo
 from . import mercadolibre, tiendanube, woocommerce
-from .comun import ErrorTienda, SinAcceso
+from .comun import ErrorTienda, SinAcceso, plazo
 
 log = logging.getLogger(__name__)
 PLATAFORMAS = {p.CLAVE: p for p in (tiendanube, mercadolibre, woocommerce)}
@@ -129,7 +130,8 @@ def _conexion(p):
     """(tienda, acceso) para llamar a la plataforma; sus errores salen como errores de la API."""
     t = _tienda(p)
     try:
-        yield t, _acceso(p, t)
+        with _turno(p, t.comercio_id):
+            yield t, _acceso(p, t)
     except SinAcceso as exc:
         with tenant.en_transaccion():
             # Sólo si nadie reconectó mientras tanto.
@@ -203,24 +205,58 @@ def _estado(p, t):
     }
 
 
-def url_para_conectar(p, url=None):
+@contextmanager
+def _turno(p, comercio_id):
+    """WooCommerce corre en un servidor del comercio, que puede ser lento a propósito: cada comercio
+    ocupa un solo hilo de la API, y por un rato."""
+    if p is not woocommerce:
+        yield
+        return
+    clave = f"turno:{comercio_id}"
+    if not cache.add(clave, 1, 2 * woocommerce.PLAZO_TAREA):
+        raise errores.conflicto("Todavía estamos hablando con tu tienda. Probá en un minuto.")
+    try:
+        with plazo(woocommerce.PLAZO_PEDIDO):
+            yield
+    finally:
+        cache.delete(clave)
+
+
+def url_para_conectar(p, url=None, clave=None, secreto=None):
+    """La página donde sigue la conexión: la de la plataforma o, con las claves de WooCommerce, que ya
+    alcanzan, la nuestra."""
     _exigir_claves(p)
     quien = tenant.requerido()
     if p is woocommerce:
-        url = woocommerce.revisar_direccion(url)
+        _conectar_woocommerce(quien, url, clave, secreto)
+        return settings.WEB_URL.rstrip("/") + woocommerce.RUTA_VUELTA
     # La firma ata la vuelta al comercio que empezó la autorización (CP-20.1b).
-    firma = signing.dumps([str(quien.comercio_id), str(quien.usuario_id), url], salt=SAL)
-    return p.url_de_autorizacion(f"{p.CLAVE}:{firma}", url)
+    firma = signing.dumps(str(quien.comercio_id), salt=SAL)
+    return p.url_de_autorizacion(f"{p.CLAVE}:{firma}")
 
 
-def _leer_estado(p, estado, vigencia):
-    """(comercio, usuario, dirección) de una firma de `url_para_conectar`, o None."""
+def _conectar_woocommerce(quien, url, clave, secreto):
+    woocommerce.revisar_claves(clave, secreto)
+    credenciales = woocommerce.credenciales(clave, secreto)
+    with _turno(woocommerce, quien.comercio_id):
+        url = woocommerce.revisar_direccion(url)
+        try:
+            nombre = woocommerce.nombre(woocommerce.acceso(url, credenciales))
+        except (SinAcceso, ErrorTienda) as exc:
+            raise errores.validacion(
+                "WooCommerce no aceptó las claves. Revisá que tengan permiso de lectura y escritura.",
+                {"clave": "Claves rechazadas."},
+            ) from exc
+    # La sincronización la pide la web al volver.
+    _guardar(woocommerce, quien.usuario_id, url, nombre, credenciales)
+
+
+def _firma_valida(p, estado, comercio_id):
     clave, _, firma = str(estado or "").partition(":")
     try:
-        comercio, usuario, url = signing.loads(firma, salt=SAL, max_age=vigencia)
-    except (signing.BadSignature, ValueError, TypeError):
-        return None
-    return (comercio, usuario, url) if clave == p.CLAVE else None
+        return clave == p.CLAVE and signing.loads(firma, salt=SAL, max_age=600) == str(comercio_id)
+    except signing.BadSignature:
+        return False
 
 
 def volver(p, codigo, estado):
@@ -229,8 +265,7 @@ def volver(p, codigo, estado):
     if not hasattr(p, "canjear_codigo"):
         raise errores.no_encontrado()
     quien = tenant.requerido()
-    firmado = _leer_estado(p, estado, 600)
-    if not firmado or firmado[0] != str(quien.comercio_id):
+    if not _firma_valida(p, estado, quien.comercio_id):
         raise errores.validacion(
             "La autorización venció o no corresponde a tu comercio. Volvé a conectar.",
             {"state": "Autorización inválida."},
@@ -254,32 +289,6 @@ def volver(p, codigo, estado):
     except Exception as exc:
         # Ya quedó conectada: la sincronización periódica sigue desde acá.
         log.warning("Tienda conectada sin terminar de sincronizar: %s", exc)
-
-
-def recibir_claves(cuerpo):
-    """WooCommerce manda las claves que autorizó el dueño a la API, sin sesión: la firma dice de
-    qué comercio son. Si no se contesta 200, las borra."""
-    try:
-        datos = json.loads(cuerpo)
-        firmado = _leer_estado(woocommerce, datos["user_id"], 3600)
-        clave, secreto = str(datos["consumer_key"]), str(datos["consumer_secret"])
-    except (ValueError, KeyError, TypeError) as exc:
-        raise errores.validacion("Las claves no tienen el formato esperado.") from exc
-    if not firmado:
-        raise errores.validacion("La autorización venció o no es válida. Volvé a conectar.")
-    comercio_id, usuario_id, url = firmado
-    with tenant.como_sistema():
-        plan = Comercio.objects.filter(id=comercio_id).values_list("plan", flat=True).first()
-    if not plan or not planes.plan_cumple(plan, "PRO"):
-        raise errores.plan_requerido("PRO")
-    credenciales = woocommerce.credenciales(clave, secreto)
-    with tenant.en_nombre_de(tenant.Tenant(comercio_id, usuario_id, "DUENIO", plan)):
-        try:
-            nombre = woocommerce.nombre(woocommerce.acceso(url, credenciales))
-        except (SinAcceso, ErrorTienda) as exc:
-            raise errores.validacion("WooCommerce no aceptó las claves.") from exc
-        # La sincronización la pide la web al volver: WooCommerce espera esta respuesta.
-        _guardar(woocommerce, usuario_id, url, nombre, credenciales)
 
 
 def _guardar(p, usuario_id, store_id, nombre, credenciales):
@@ -339,7 +348,8 @@ def _vincular(p, t, acceso):
     por_codigo, repetidos, varios_depositos = {}, {}, False
     for producto_id, variante_id, sku, stock, depositos in p.variantes(acceso):
         varios_depositos |= depositos > 1
-        if not sku:
+        # Más largo que cualquier código de producto: no puede coincidir.
+        if not sku or len(sku) > 64:
             continue
         codigo = normalizar_codigo(sku)
         if codigo in por_codigo:
@@ -661,7 +671,8 @@ def en_cada_tienda(tarea, pausadas):
         if not p.configurada() or pausadas.get(tienda_id, tiempo.SIEMPRE) > ahora():
             continue
         try:
-            with tenant.en_nombre_de(quien):
+            tope = plazo(woocommerce.PLAZO_TAREA) if p is woocommerce else nullcontext()
+            with tenant.en_nombre_de(quien), tope:
                 tarea(p)
         except Exception as exc:
             pausadas[tienda_id] = ahora() + tiempo.DIA / 288

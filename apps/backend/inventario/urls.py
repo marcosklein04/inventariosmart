@@ -94,7 +94,6 @@ urlpatterns = [
         tienda.Aviso.as_view(hacer=tiendas.borrar_tienda),
     ),
     path("integrations/tiendanube/webhook/customers", tienda.AvisoCompradores.as_view()),
-    path("integrations/woocommerce/webhook/keys", tienda.ClavesWoo.as_view()),
     path("export/products", exportar.Productos.as_view()),
     path("export/movements", exportar.Movimientos.as_view()),
     path("export/profitability", exportar.Rentabilidad.as_view()),

@@ -388,6 +388,7 @@ def confirmar(id, canal, usuario):
     )
     orden.save()
     if orden.canal == "EMAIL":
+        correo.usar_cupo(orden.comercio_id, 1)
         # ponytail: el correo sale con la orden bloqueada (10 s como mucho). Con más volumen, una
         # cola de envíos aparte.
         enviado = correo.enviar(

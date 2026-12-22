@@ -225,6 +225,7 @@ def enviar_reporte(reporte):
     comercio = Comercio.objects.get(id=reporte.comercio_id)
     duenios = Usuario.objects.filter(rol="DUENIO", activo=True).values_list("email", flat=True)
     para = list(dict.fromkeys([*duenios, *comercio.reportes_destinatarios]))
+    correo.usar_cupo(comercio.id, len(para))
     if not para:
         reporte.motivo_no_envio = "SIN_DESTINATARIOS"
     elif not correo.configurado():

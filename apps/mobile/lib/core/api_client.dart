@@ -111,7 +111,7 @@ class ApiException implements Exception {
   }
 
   bool get sinConexion => code == 'SIN_CONEXION';
-  /// Hay una invitación para ese email y falta verificarlo (409, CP-11.3g).
+  /// Primer ingreso con el email sin verificar (409, CP-11.2e, CP-11.3g).
   bool get esEmailSinVerificar => code == 'EMAIL_SIN_VERIFICAR';
   bool get esNoAutenticado => status == 401 || code == 'NO_AUTENTICADO';
   bool get esSinPermiso => status == 403 || code == 'SIN_PERMISO';

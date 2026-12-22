@@ -11,5 +11,6 @@ VERIFICADOR_TOKEN = "pruebas.base.verificar"
 ROOT_URLCONF = "pruebas.urls"
 CORREO_CONFIGURADO = True
 ASISTENTE_LIMITE_DIARIO = 50
+ASISTENTE_LIMITE_GLOBAL = 500
 LOGGING["root"]["level"] = "ERROR"  # noqa: F405
 LOGGING["loggers"] = {"django.request": {"level": "CRITICAL"}}  # noqa: F405

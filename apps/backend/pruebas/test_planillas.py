@@ -1,8 +1,12 @@
 """Lectura de planillas y montos (unitario)."""
 
-from django.test import SimpleTestCase
+from io import BytesIO
+from unittest import mock
 
-from inventario import errores
+from django.test import SimpleTestCase
+from openpyxl import Workbook
+
+from inventario import errores, planillas
 from inventario.planillas import (
     leer_matriz,
     normalizar_encabezado,
@@ -12,6 +16,15 @@ from inventario.planillas import (
 )
 
 BOM = chr(0xFEFF)
+
+
+def xlsx(celdas):
+    """Un .xlsx con { (fila, columna): valor }."""
+    libro, salida = Workbook(), BytesIO()
+    for (fila, columna), valor in celdas.items():
+        libro.active.cell(fila, columna, valor)
+    libro.save(salida)
+    return salida.getvalue()
 
 
 class Planillas(SimpleTestCase):
@@ -63,3 +76,21 @@ class Planillas(SimpleTestCase):
         verificar_tope(5000)
         with self.assertRaisesRegex(errores.ErrorApi, "5000"):
             verificar_tope(5001)
+
+    def test_06_una_celda_en_la_ultima_fila_o_columna_no_arma_la_hoja_entera(self):
+        leidas = []
+        original = planillas._texto
+        with mock.patch.object(planillas, "_texto", lambda v: leidas.append(v) or original(v)):
+            with self.assertRaisesRegex(errores.ErrorApi, "filas vacías"):
+                leer_matriz(xlsx({(1, 1): "codigo", (1_048_576, 50): "x"}), "p.xlsx")
+            ancha = leer_matriz(xlsx({(1, 1): "codigo", (2, 16_384): "x"}), "p.xlsx")
+        self.assertEqual(len(ancha[0]), planillas.LIMITE_COLUMNAS)
+        self.assertLess(len(leidas), 1000)
+
+    def test_07_las_filas_vacias_se_saltean_y_mas_de_5000_se_rechazan(self):
+        matriz = leer_matriz(xlsx({(1, 1): "codigo", (1, 2): "costo", (900, 1): "A"}), "p.xlsx")
+        self.assertEqual(matriz, [["codigo", "costo"], ["A", ""]])
+        justas = xlsx({(n, 1): n for n in range(1, 5002)})
+        self.assertEqual(len(leer_matriz(justas, "p.xlsx")), 5001)
+        with self.assertRaisesRegex(errores.ErrorApi, "5000"):
+            leer_matriz(xlsx({(n, 1): n for n in range(1, 5003)}), "p.xlsx")

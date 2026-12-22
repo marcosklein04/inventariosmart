@@ -63,15 +63,18 @@ export function useAccionTienda() {
   });
 }
 
-/** Lleva a la página de la plataforma donde se autoriza la conexión. WooCommerce pide la dirección
- * de la tienda. */
+/** La dirección y las claves de una tienda WooCommerce. */
+export type DatosWoo = { url: string; clave: string; secreto: string };
+
+/** Lleva a la página de la plataforma donde se autoriza la conexión. WooCommerce se conecta con sus
+ * claves y vuelve directo a Integraciones. */
 export function useConectarTienda() {
   return useMutation({
-    mutationFn: async ({ plataforma, url }: { plataforma: Plataforma; url?: string }) => {
+    mutationFn: async ({ plataforma, woo }: { plataforma: Plataforma; woo?: DatosWoo }) => {
       const { url: destino } = desenvolver(
         await api.POST('/api/v1/integrations/{plataforma}/connect', {
           params: { path: { plataforma } },
-          body: url ? { url } : {},
+          body: woo ?? {},
         }),
       );
       window.location.assign(destino);

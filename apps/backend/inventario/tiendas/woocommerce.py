@@ -1,16 +1,18 @@
 """WooCommerce (API REST v3). Cada tienda es un sitio propio: no hay aplicación que registrar, el
-dueño autoriza unas claves desde su WordPress. Sin avisos: los pedidos se leen cada minuto."""
+dueño crea unas claves en su WordPress y las pega acá. Sin avisos: los pedidos se leen cada minuto.
+
+No se usa la pantalla de autorización de WooCommerce (`wc-auth`): el enlace dice a qué comercio van
+las claves, así que cualquiera podría mandarle el suyo al administrador de otra tienda."""
 
 import html
 import ipaddress
 import json
+import re
 import socket
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from urllib.parse import quote, urlencode, urlsplit
-
-from django.conf import settings
 
 from .. import errores
 from ..calculo import redondear
@@ -20,7 +22,10 @@ CLAVE, CANAL, NOMBRE, PREFIJO = "woocommerce", "WOOCOMMERCE", "WooCommerce", "wc
 PEDIDOS_CADA = 4
 # Tope de los `batch`.
 VARIANTES_POR_ENVIO = 100
-RUTA_CLAVES = "/api/v1/integrations/woocommerce/webhook/keys"
+# Páginas de 100: la cantidad la dice la tienda, que podría no terminar nunca.
+MAX_PAGINAS = 500
+# Segundos para todas las llamadas de un pedido a la API, y de una vuelta de la tarea periódica.
+PLAZO_PEDIDO, PLAZO_TAREA = 60, 300
 RUTA_VUELTA = "/configuracion/integraciones?plataforma=woocommerce"
 PAGADOS = ("processing", "completed")
 SIN_PAGAR = ("pending", "on-hold")
@@ -87,19 +92,12 @@ def revisar_direccion(url):
     return url
 
 
-def url_de_autorizacion(estado, url):
-    """La pantalla de WooCommerce donde el dueño autoriza las claves. Las manda a nuestra API, no a
-    la web, y después lo devuelve a la web."""
-    consulta = urlencode(
-        {
-            "app_name": "InventarioSmart",
-            "scope": "read_write",
-            "user_id": estado,
-            "return_url": settings.WEB_URL.rstrip("/") + RUTA_VUELTA,
-            "callback_url": settings.API_URL.rstrip("/") + RUTA_CLAVES,
-        }
-    )
-    return f"{url}/wc-auth/v1/authorize?{consulta}"
+def revisar_claves(clave, secreto):
+    for campo, valor, prefijo in (("clave", clave, "ck"), ("secreto", secreto, "cs")):
+        if not re.fullmatch(prefijo + r"_[A-Za-z0-9]+", valor or ""):
+            raise errores.validacion(
+                "Pegá las dos claves que te dio WooCommerce.", {campo: f"Empieza con {prefijo}_."}
+            )
 
 
 def nombre(acceso):
@@ -222,7 +220,9 @@ def _publica(host):
         ips = {a[4][0] for a in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)}
     except (OSError, UnicodeError) as exc:
         raise ErrorTienda("la dirección no existe") from exc
-    if not ips or not all(ipaddress.ip_address(ip.split("%")[0]).is_global for ip in ips):
+    # Con cientos de direcciones, probarlas de a una tardaría minutos.
+    publicas = all(ipaddress.ip_address(ip.split("%")[0]).is_global for ip in ips)
+    if not 0 < len(ips) <= 16 or not publicas:
         raise ErrorTienda("la dirección no es pública")
 
 
@@ -238,6 +238,9 @@ def _paginar(acceso, recurso, filtros, leer):
         consulta = urlencode({**filtros, "page": pagina, "per_page": 100})
         filas, r = _pedir(acceso, f"{recurso}?{consulta}", lambda r: [leer(x) for x in r])
         yield from filas
-        if pagina >= int(r.headers.get("X-WP-TotalPages") or 1):
+        total = r.headers.get("X-WP-TotalPages") or "1"
+        if not filas or not total.isdecimal() or pagina >= int(total):
             return
+        if pagina >= MAX_PAGINAS:
+            raise ErrorTienda("tiene demasiadas páginas")
         pagina += 1

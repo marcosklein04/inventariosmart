@@ -6527,7 +6527,7 @@
             }
           },
           "400": {
-            "description": "WooCommerce: la dirección no es una tienda pública",
+            "description": "WooCommerce: la dirección no es una tienda pública o las claves no sirven",
             "content": {
               "application/json": {
                 "schema": {
@@ -13533,7 +13533,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "description": "Página de la plataforma donde el dueño autoriza la conexión"
+            "description": "Página donde sigue la conexión: la de la plataforma o, con WooCommerce ya conectado, la de Integraciones"
           }
         },
         "required": [
@@ -13565,6 +13565,18 @@
             "maxLength": 300,
             "nullable": true,
             "description": "Sólo WooCommerce: la dirección de la tienda, con https://"
+          },
+          "clave": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true,
+            "description": "Sólo WooCommerce: la clave del cliente (ck_…)"
+          },
+          "secreto": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true,
+            "description": "Sólo WooCommerce: la clave secreta del cliente (cs_…)"
           }
         }
       }

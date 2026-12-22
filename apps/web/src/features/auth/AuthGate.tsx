@@ -68,7 +68,7 @@ export function AuthGate() {
   return <Outlet />;
 }
 
-/** Invitación pendiente con el email sin verificar (CP-11.3g). */
+/** Primer ingreso con el email sin verificar (CP-11.2e, CP-11.3g). */
 function VerificarEmail({
   mensaje,
   onListo,

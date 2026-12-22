@@ -5,13 +5,14 @@ import {
   type TiendaEstado,
 } from '@inventariosmart/shared';
 import { Plug, RefreshCw } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ErrorApi, mensajeDe } from '@/lib/api';
 import { formatearFechaHora } from '@/lib/movimientos';
 import { formatearPesos } from '@/lib/productos';
 import {
   type AccionTienda,
+  type DatosWoo,
   useAccionTienda,
   useConectarTienda,
   useDesconectarTienda,
@@ -68,17 +69,16 @@ export function IntegracionesPage() {
 
   // Vuelta de la autorización. El código sirve una sola vez: se usa y se saca de la dirección.
   // Tienda Nube y Mercado Libre traen `code` y `state`, que empieza con la plataforma.
-  // WooCommerce manda las claves directo a la API y vuelve con `success`.
+  // WooCommerce ya quedó conectado con sus claves: falta sincronizar.
   const usado = useRef(false);
   useEffect(() => {
     const code = params.get('code');
-    const woo = params.get('plataforma') === 'woocommerce' ? params.get('success') : null;
-    if ((!code && woo === null) || usado.current) return;
+    const woo = params.get('plataforma') === 'woocommerce';
+    if ((!code && !woo) || usado.current) return;
     usado.current = true;
     setParams({}, { replace: true });
-    if (woo !== null) {
-      if (woo === '1') ejecutar({ plataforma: 'woocommerce', tipo: 'sincronizar' });
-      else setAviso({ tono: 'warn', texto: 'No se autorizó el acceso a tu tienda WooCommerce.' });
+    if (woo) {
+      ejecutar({ plataforma: 'woocommerce', tipo: 'sincronizar' });
       return;
     }
     const state = params.get('state') ?? '';
@@ -88,10 +88,10 @@ export function IntegracionesPage() {
   });
 
   const ocupado = accion.isPending || conectar.isPending || desconectar.isPending;
-  const irA = (plataforma: Plataforma, url?: string) => {
+  const irA = (plataforma: Plataforma, woo?: DatosWoo) => {
     setAviso(null);
     conectar.mutate(
-      { plataforma, url },
+      { plataforma, woo },
       { onError: (err) => setAviso({ tono: 'error', texto: mensajeDe(err) }) },
     );
   };
@@ -131,7 +131,7 @@ export function IntegracionesPage() {
           e={e}
           ocupado={ocupado}
           ejecutar={ejecutar}
-          conectar={(url) => irA(e.plataforma, url)}
+          conectar={(woo) => irA(e.plataforma, woo)}
           confirmar={(tipo) => setConfirmar({ tipo, plataforma: e.plataforma })}
         />
       ))}
@@ -183,19 +183,28 @@ function Tienda({
   e: TiendaEstado;
   ocupado: boolean;
   ejecutar: (a: AccionTienda) => void;
-  conectar: (url?: string) => void;
+  conectar: (woo?: DatosWoo) => void;
   confirmar: (tipo: 'enviarStock' | 'desconectar') => void;
 }) {
   const p = e.plataforma;
   const nombre = ETIQUETA_PLATAFORMA[p];
   const t = e.tienda;
-  const [url, setUrl] = useState('');
+  const [woo, setWoo] = useState<DatosWoo>({ url: '', clave: '', secreto: '' });
 
   if (!t) {
     const enviar = (ev: FormEvent) => {
       ev.preventDefault();
-      conectar(url.trim());
+      conectar({ url: woo.url.trim(), clave: woo.clave.trim(), secreto: woo.secreto.trim() });
     };
+    const campo = (nombre: keyof DatosWoo) => ({
+      id: `woo-${nombre}`,
+      required: true,
+      className: 'input w-full',
+      autoComplete: 'off',
+      value: woo[nombre],
+      onChange: (ev: ChangeEvent<HTMLInputElement>) =>
+        setWoo({ ...woo, [nombre]: ev.target.value }),
+    });
     return (
       <section className="card p-5 space-y-4" aria-label={nombre}>
         <h2 className="font-bold">{nombre}</h2>
@@ -211,19 +220,23 @@ function Tienda({
         {!e.configurada ? (
           <Aviso>Todavía no está disponible: falta configurar la conexión en el servidor.</Aviso>
         ) : p === 'woocommerce' ? (
-          <form className="flex flex-wrap gap-2" onSubmit={enviar}>
-            <label className="sr-only" htmlFor="woo-url">
+          <form className="space-y-3 text-sm" onSubmit={enviar}>
+            <p className="text-t2">
+              En tu WordPress, abrí WooCommerce → Ajustes → Avanzado → API REST y agregá una clave
+              con permiso de lectura y escritura. Copiá acá las dos que te muestra.
+            </p>
+            <label className="block" htmlFor="woo-url">
               Dirección de tu tienda
+              <input {...campo('url')} type="url" placeholder="https://mitienda.com.ar" />
             </label>
-            <input
-              id="woo-url"
-              type="url"
-              required
-              className="input flex-1 min-w-56"
-              placeholder="https://mitienda.com.ar"
-              value={url}
-              onChange={(ev) => setUrl(ev.target.value)}
-            />
+            <label className="block" htmlFor="woo-clave">
+              Clave del cliente
+              <input {...campo('clave')} placeholder="ck_…" />
+            </label>
+            <label className="block" htmlFor="woo-secreto">
+              Clave secreta del cliente
+              <input {...campo('secreto')} type="password" placeholder="cs_…" />
+            </label>
             <button type="submit" className="btn btn-primary" disabled={ocupado}>
               <Plug className="w-4 h-4" aria-hidden />
               Conectar
@@ -283,7 +296,9 @@ function Tienda({
               {nombre} ya no acepta la conexión. Volvé a conectar para no perder ventas.
             </Aviso>
             {p === 'woocommerce' ? (
-              <p className="text-sm text-t2">Desconectala y conectala de nuevo con su dirección.</p>
+              <p className="text-sm text-t2">
+                Desconectala y conectala de nuevo con claves nuevas.
+              </p>
             ) : (
               <button
                 type="button"

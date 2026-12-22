@@ -55,8 +55,8 @@ def email_sin_verificar():
     return ErrorApi(
         409,
         "EMAIL_SIN_VERIFICAR",
-        "Te invitaron a un comercio con este email. Para entrar, pedí el correo de verificación y "
-        "abrí el enlace.",
+        "Antes de entrar tenés que verificar tu email. Pedí el correo de verificación y abrí el "
+        "enlace.",
     )
 
 

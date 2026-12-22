@@ -1,16 +1,17 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const mutate = vi.hoisted(() => vi.fn());
+const conectar = vi.hoisted(() => vi.fn());
 const estado = vi.hoisted(() => ({ data: undefined as unknown }));
 vi.mock('@/lib/api', () => ({ ErrorApi: class {}, mensajeDe: (e: Error) => e.message }));
 vi.mock('@/lib/movimientos', () => ({ formatearFechaHora: (f: string) => f }));
 vi.mock('@/lib/tiendas', () => ({
   useTiendas: () => ({ data: estado.data, isPending: false, isError: false }),
   useAccionTienda: () => ({ mutate, isPending: false }),
-  useConectarTienda: () => ({ mutate: vi.fn(), isPending: false }),
+  useConectarTienda: () => ({ mutate: conectar, isPending: false }),
   useDesconectarTienda: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -88,15 +89,24 @@ it('Mercado Libre vuelve con su propio estado', async () => {
   expect(mutate.mock.calls[0]![0]).toMatchObject({ plataforma: 'mercadolibre', tipo: 'volver' });
 });
 
-it('WooCommerce sincroniza al volver autorizado', async () => {
-  abrir('?plataforma=woocommerce&success=1&user_id=x');
+it('WooCommerce sincroniza al volver conectado', async () => {
+  abrir('?plataforma=woocommerce');
   await waitFor(() => expect(screen.getByText('limpia')).toBeDefined());
   expect(mutate.mock.calls[0]![0]).toEqual({ plataforma: 'woocommerce', tipo: 'sincronizar' });
 });
 
-it('WooCommerce pide la dirección de la tienda', () => {
+it('WooCommerce se conecta con la dirección y las claves de la tienda', () => {
   estado.data = [vacio, { ...vacio, plataforma: 'woocommerce' }];
   abrir('');
-  expect(screen.getByPlaceholderText('https://mitienda.com.ar')).toBeDefined();
+  const escribir = (campo: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(campo), { target: { value } });
+  escribir('Dirección de tu tienda', 'https://tienda.test');
+  escribir('Clave del cliente', ' ck_1 ');
+  escribir('Clave secreta del cliente', 'cs_1');
+  fireEvent.click(screen.getByRole('button', { name: 'Conectar' }));
+  expect(conectar.mock.calls[0]![0]).toEqual({
+    plataforma: 'woocommerce',
+    woo: { url: 'https://tienda.test', clave: 'ck_1', secreto: 'cs_1' },
+  });
   expect(screen.getByRole('button', { name: 'Conectar Tienda Nube' })).toBeDefined();
 });

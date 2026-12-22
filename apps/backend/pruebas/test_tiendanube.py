@@ -6,6 +6,7 @@ import json
 import time
 from copy import deepcopy
 from datetime import datetime, timezone
+from io import BytesIO
 from itertools import count
 from unittest import mock
 from urllib.parse import parse_qs, urlparse
@@ -64,7 +65,7 @@ class Simulador:
         # Copiado: lo que ya se respondió no cambia si después cambia la tienda.
         estado, cuerpo, *cabeceras = deepcopy(self.atender(metodo, urlparse(url), json, headers))
         r = requests.Response()
-        r.status_code, r._content = estado, _json(cuerpo)
+        r.status_code, r.raw = estado, BytesIO(_json(cuerpo))
         r.headers.update(*cabeceras)
         return r
 
@@ -156,7 +157,7 @@ class TiendaNubeRecorrido(Prueba):
     @classmethod
     def setUpClass(cls):
         cls.sim = Simulador()
-        cls.enterClassContext(mock.patch("requests.request", cls.sim.pedir))
+        cls.enterClassContext(mock.patch("requests.Session.request", cls.sim.pedir))
         cls.enterClassContext(
             override_settings(
                 TIENDANUBE_APP_ID="123",

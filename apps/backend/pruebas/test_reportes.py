@@ -4,7 +4,7 @@ from unittest import mock
 
 from django.core import mail
 
-from inventario import tenant, tiempo
+from inventario import correo, tenant, tiempo
 from inventario.reportes import services as reportes
 
 from .base import Prueba, persona
@@ -271,6 +271,15 @@ class Reportes(Prueba):
         self.assertEqual(len(self.correos_a(self.ana.email)), antes + 1)
         self.assertEqual(self.generar({"semana": "2026-W60"}, espera=400)["code"], "VALIDACION")
         self.generar({"semana": "2026-38"}, espera=400)
+
+    def test_11b_reenviar_y_generar_gastan_el_cupo_diario_de_correos(self):
+        reenviar = f"/reports/weekly/{self.reporte_w38}/resend"
+        with mock.patch.object(correo, "LIMITE_DIARIO", 1):
+            self.post(reenviar, self.ana, espera=200)
+            r = self.post(reenviar, self.ana, espera=429).json()
+            self.assertEqual(r["code"], "LIMITE_ALCANZADO")
+            self.generar({"semana": "2026-W38", "enviar": True}, espera=429)
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_12_cp_09_4_listado_del_mas_reciente_al_mas_antiguo_cursor_y_detalle(self):
         self.generar({"semana": "2026-W36"})

@@ -2,13 +2,14 @@
 
 import json
 from datetime import datetime, timedelta, timezone
+from unittest import mock
 from urllib.parse import unquote
 from uuid import uuid4
 
 from django.core import mail
 from django.test import Client
 
-from inventario import tenant
+from inventario import correo, tenant
 from inventario.models import Producto
 from inventario.proveedores import whatsapp
 
@@ -845,3 +846,13 @@ class OrdenesDeCompra(Prueba):
         final = self.obtener(o["id"])
         self.assertEqual(final["estado"], "CANCELADA")
         self.assertTrue(final["canceladaEn"])
+
+    def test_31_pasado_el_cupo_de_correos_la_orden_sigue_en_borrador(self):
+        o = self.crear(
+            {"proveedorId": self.prov["sur"], "items": [{"productoId": self.rx_a, "cantidad": 1}]}
+        )
+        with mock.patch.object(correo, "LIMITE_DIARIO", 0):
+            r = self.confirmar(o["id"], espera=429)
+        self.assertEqual(r["code"], "LIMITE_ALCANZADO")
+        self.assertEqual(mail.outbox, [])
+        self.assertEqual(self.obtener(o["id"])["estado"], "BORRADOR")

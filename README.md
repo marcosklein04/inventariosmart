@@ -86,7 +86,7 @@ pnpm dev
   caracteres; responde el mensaje del asistente con `fuentes`, las consultas que hizo, y `acciones`, lo que dejó
   preparado), `GET /assistant/conversations?cursor&limit` y `GET /assistant/conversations/:id`. El asistente consulta
   los datos del comercio con trece herramientas predefinidas, nunca con SQL libre, y no modifica nada: a lo sumo deja una
-  orden de compra en borrador, que el dueño confirma desde Órdenes (RN-06). Límite de 50 mensajes por día por comercio
+  orden de compra en borrador, que el dueño confirma desde Órdenes (RN-06). Límite de 50 mensajes por día por comercio y 500 entre todos
   (429 `LIMITE_ALCANZADO`). Usa la API de Anthropic: sin `ANTHROPIC_API_KEY`, o si el proveedor no responde, contesta 503
   `SERVICIO_NO_DISPONIBLE` y el resto funciona igual (RN-09, ADR 0018). La prueba con el modelo real se corre a mano
   con `PROBAR_ASISTENTE=1 python manage.py test pruebas.test_asistente_real` (es paga).

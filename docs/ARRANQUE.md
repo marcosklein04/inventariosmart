@@ -97,7 +97,7 @@ El asistente usa la API de Anthropic, que se paga por uso. Sin clave responde 50
 2. Guardarla en el gestor de contraseñas y en `C:\Users\gagge\secrets\inventariosmart\`. No pegarla en chats, issues ni commits.
 3. Local: agregar `ANTHROPIC_API_KEY=...` a `apps/backend/.env` (ignorado por git) y reiniciar la API.
 4. Producción: lo mismo en el `apps/backend/.env` del servidor, y `systemctl restart inventario`.
-5. Opcionales: `ANTHROPIC_MODEL` (por defecto `claude-sonnet-5`) y `ASISTENTE_LIMITE_DIARIO` (por defecto 50).
+5. Opcionales: `ANTHROPIC_MODEL` (por defecto `claude-sonnet-5`) y `ASISTENTE_LIMITE_DIARIO` (por comercio, por defecto 50) y `ASISTENTE_LIMITE_GLOBAL` (entre todos, por defecto 500).
 6. Probar con el modelo real, fuera de CI: `PROBAR_ASISTENTE=1 python manage.py test pruebas.test_asistente_real`.
 
 Si la clave se expone, se revoca en la consola y se crea otra.

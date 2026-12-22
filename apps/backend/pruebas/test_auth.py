@@ -96,3 +96,14 @@ class Auth(Prueba):
         r = self.me(self.google, espera=403).json()
         self.assertEqual(r["code"], "SIN_PERMISO")
         self.assertRegex(r["message"], "baja")
+
+    def test_10_cp_11_2e_sin_verificar_el_email_no_se_crea_el_comercio(self):
+        nora = persona("nora")
+        sin_verificar = {"Authorization": f"Bearer simnv:{nora.uid}:{nora.email}"}
+        r = self.get("/me", headers=sin_verificar, espera=409).json()
+        self.assertEqual(r["code"], "EMAIL_SIN_VERIFICAR")
+        with tenant.como_sistema():
+            self.assertFalse(Usuario.todos.filter(email=nora.email).exists())
+        self.me(nora)
+        # Quien ya entró no pierde el acceso.
+        self.get("/me", headers=sin_verificar, espera=200)

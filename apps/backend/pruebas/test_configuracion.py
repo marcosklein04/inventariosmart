@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 import environ
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
 
@@ -47,6 +48,7 @@ class Configuracion(SimpleTestCase):
         self.assertEqual(a.ANTHROPIC_API_KEY, "")
         self.assertEqual(a.ANTHROPIC_MODEL, "claude-sonnet-5")
         self.assertEqual(a.ASISTENTE_LIMITE_DIARIO, 50)
+        self.assertEqual(a.ASISTENTE_LIMITE_GLOBAL, 500)
         self.assertEqual(cargar(ANTHROPIC_API_KEY="").ANTHROPIC_API_KEY, "")
 
     def test_5_toma_la_clave_el_modelo_y_el_limite_del_asistente(self):
@@ -62,3 +64,12 @@ class Configuracion(SimpleTestCase):
     def test_6_rechaza_un_limite_diario_del_asistente_menor_a_uno(self):
         with self.assertRaisesRegex(ImproperlyConfigured, "ASISTENTE_LIMITE_DIARIO"):
             cargar(ASISTENTE_LIMITE_DIARIO="0")
+        with self.assertRaisesRegex(ImproperlyConfigured, "ASISTENTE_LIMITE_GLOBAL"):
+            cargar(ASISTENTE_LIMITE_GLOBAL="0")
+
+    def test_7_muchos_clientes_no_borran_la_cuenta_de_pedidos_de_otro(self):
+        self.addCleanup(cache.clear)
+        cache.set("limite:propio", 120)
+        for i in range(5000):
+            cache.set(f"limite:{i}", 1)
+        self.assertEqual(cache.get("limite:propio"), 120)

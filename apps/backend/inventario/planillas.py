@@ -15,6 +15,10 @@ LIMITE_FILAS = 5000
 LIMITE_BYTES = 2 * 1024 * 1024
 # Un .xlsx es un zip: uno chico puede ocupar gigas al abrirlo.
 LIMITE_DESCOMPRIMIDO = 100 * 1024 * 1024
+# openpyxl completa las filas y columnas que faltan: una celda suelta en la última fila de Excel
+# alcanza para que arme millones. Se leen de a una y se corta acá, contando las vacías.
+LIMITE_FILAS_HOJA = 50_000
+LIMITE_COLUMNAS = 100
 
 
 def leer_archivo(request):
@@ -55,12 +59,31 @@ def _leer_xlsx(contenido):
                 raise ValueError("demasiado grande")
         libro = load_workbook(io.BytesIO(contenido), read_only=True, data_only=True)
         hoja = libro.worksheets[0]
-        filas = [[_texto(v) for v in fila] for fila in hoja.iter_rows(values_only=True)]
+        columnas = min(hoja.max_column or LIMITE_COLUMNAS, LIMITE_COLUMNAS)
+        filas = []
+        for n, fila in enumerate(hoja.iter_rows(max_col=columnas, values_only=True), 1):
+            if n > LIMITE_FILAS_HOJA:
+                raise errores.validacion(
+                    "La planilla tiene demasiadas filas vacías. Copiá los datos a una hoja nueva.",
+                    {"archivo": "Demasiadas filas vacías."},
+                )
+            if any(v is not None for v in fila):
+                textos = [_texto(v) for v in fila]
+                if any(textos):
+                    filas.append(textos)
+            # Una más, por el encabezado.
+            if len(filas) > LIMITE_FILAS + 1:
+                raise errores.validacion(
+                    f"La planilla tiene más de {LIMITE_FILAS} filas. Dividila en varias.",
+                    {"archivo": f"Máximo {LIMITE_FILAS} filas."},
+                )
+        return filas
+    except errores.ErrorApi:
+        raise
     except Exception as exc:
         raise errores.validacion(
             "No pudimos leer el archivo. Verificá que sea un .xlsx válido."
         ) from exc
-    return [f for f in filas if any(f)]
 
 
 def _texto(valor):

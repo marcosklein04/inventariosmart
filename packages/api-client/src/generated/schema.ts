@@ -3732,7 +3732,7 @@ export interface components {
         };
         TiendasDto: components["schemas"]["TiendaEstadoDto"][];
         TiendaUrlDto: {
-            /** @description Página de la plataforma donde el dueño autoriza la conexión */
+            /** @description Página donde sigue la conexión: la de la plataforma o, con WooCommerce ya conectado, la de Integraciones */
             url: string;
         };
         TiendaVueltaBodyDto: {
@@ -3742,6 +3742,10 @@ export interface components {
         TiendaConectarBodyDto: {
             /** @description Sólo WooCommerce: la dirección de la tienda, con https:// */
             url?: string | null;
+            /** @description Sólo WooCommerce: la clave del cliente (ck_…) */
+            clave?: string | null;
+            /** @description Sólo WooCommerce: la clave secreta del cliente (cs_…) */
+            secreto?: string | null;
         };
     };
     responses: never;
@@ -8213,7 +8217,7 @@ export interface operations {
                     "application/json": components["schemas"]["TiendaUrlDto"];
                 };
             };
-            /** @description WooCommerce: la dirección no es una tienda pública */
+            /** @description WooCommerce: la dirección no es una tienda pública o las claves no sirven */
             400: {
                 headers: {
                     [name: string]: unknown;

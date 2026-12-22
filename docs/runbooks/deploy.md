@@ -141,8 +141,8 @@ Las ventas de esas publicaciones se registran igual.
 
 ### WooCommerce
 
-No hay que crear nada. Cada dueño escribe la dirección de su tienda en **Integraciones** y autoriza el acceso desde su
-WordPress. La tienda tiene que tener HTTPS y la API REST de WooCommerce activa.
+No hay que crear nada. Cada dueño crea unas claves en su WordPress (WooCommerce → Ajustes → Avanzado → API REST, con permiso de
+lectura y escritura) y las pega en **Integraciones** con la dirección de su tienda. La tienda tiene que tener HTTPS y la API REST de WooCommerce activa.
 
 ## Actualizar
 

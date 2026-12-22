@@ -38,7 +38,7 @@ def acceso(store_id, credenciales):
     return Acceso(store_id, json.loads(credenciales)["access"])
 
 
-def url_de_autorizacion(estado, url=None):
+def url_de_autorizacion(estado):
     consulta = urlencode(
         {
             "response_type": "code",
