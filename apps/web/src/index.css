@@ -91,6 +91,74 @@
   color-scheme: light;
 }
 
+/* Controles nativos (calendarios, listas, casillas) en el tema de la app y con el ámbar de marca
+   en vez del azul del sistema. El tema claro redefine color-scheme más arriba. */
+:root {
+  color-scheme: dark;
+  accent-color: var(--color-brand);
+}
+
+/* Desplegables: flecha propia, igual en todos los navegadores. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23857a69' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+/* Donde el navegador lo permite (Chrome y Edge recientes), la lista que se abre también lleva el
+   estilo de la app: tarjeta con borde, opción elegida en ámbar y sin el resaltado azul. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  ::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--color-line-2);
+    border-radius: 8px;
+    background: var(--color-card-2);
+    color: var(--color-t1);
+    box-shadow: var(--shadow-3);
+  }
+  option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+  }
+  option::checkmark {
+    display: none;
+  }
+  option:hover,
+  option:focus-visible {
+    background: var(--color-fill);
+    outline: none;
+  }
+  option:checked {
+    color: var(--color-brand-3);
+    font-weight: 600;
+  }
+  option:disabled {
+    color: var(--color-t3);
+  }
+}
+
+/* Ícono del calendario en los campos de fecha: más suave y con cursor de mano. */
+::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
 html,
 body,
 #root {

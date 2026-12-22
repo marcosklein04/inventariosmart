@@ -25,6 +25,13 @@ import { SkeletonFilas } from '@/ui/Skeleton';
 type Pendiente = { tipo: 'enviarStock' | 'desconectar'; plataforma: Plataforma } | null;
 type Mensaje = { tono: 'ok' | 'warn' | 'error'; texto: string } | null;
 
+/** Cómo llegan los pedidos de cada plataforma. */
+const LLEGADA: Record<Plataforma, string> = {
+  tiendanube: 'Los pedidos pagados entran al momento.',
+  mercadolibre: 'Los pedidos pagados se leen cada minuto.',
+  woocommerce: 'Los pedidos pagados se leen cada minuto.',
+};
+
 /** Lo que tiene que hacer el dueño en la plataforma para cortar el acceso del todo. */
 const AL_DESCONECTAR: Record<Plataforma, string> = {
   tiendanube: 'desinstalá también la aplicación en Tienda Nube',
@@ -108,6 +115,15 @@ export function IntegracionesPage() {
           Conectá tus tiendas online: lo que vendés en Tienda Nube, Mercado Libre o WooCommerce se
           descuenta solo del stock.
         </p>
+        {/* Reglas comunes a las tres: van una vez acá y no repetidas en cada tarjeta. */}
+        <ul className="mt-3 text-sm text-t2 list-disc pl-5 space-y-1">
+          <li>Cada pedido pagado se registra como venta, al precio que se cobró.</li>
+          <li>Los productos se unen por código: el SKU de la tienda tiene que ser igual.</li>
+          <li>
+            El stock de la tienda no cambia hasta que lo actives, después de ver las diferencias.
+          </li>
+          <li>No guardamos datos de tus compradores.</li>
+        </ul>
       </header>
 
       {aviso && <Aviso tono={aviso.tono}>{aviso.texto}</Aviso>}
@@ -199,7 +215,7 @@ function Tienda({
     const campo = (nombre: keyof DatosWoo) => ({
       id: `woo-${nombre}`,
       required: true,
-      className: 'input w-full',
+      className: 'campo mt-1.5',
       autoComplete: 'off',
       value: woo[nombre],
       onChange: (ev: ChangeEvent<HTMLInputElement>) =>
@@ -207,51 +223,54 @@ function Tienda({
     });
     return (
       <section className="card p-5 space-y-4" aria-label={nombre}>
-        <h2 className="font-bold">{nombre}</h2>
-        <ul className="text-sm text-t2 list-disc pl-5 space-y-1">
-          <li>Cada pedido pagado se registra como venta, al precio que se cobró.</li>
-          <li>Los productos se unen por código: el SKU de la tienda tiene que ser igual.</li>
-          <li>
-            El stock de la tienda no cambia hasta que lo actives, después de ver las diferencias.
-          </li>
-          {p !== 'tiendanube' && <li>Los pedidos nuevos se leen cada minuto.</li>}
-          <li>No guardamos datos de tus compradores.</li>
-        </ul>
-        {!e.configurada ? (
-          <Aviso>Todavía no está disponible: falta configurar la conexión en el servidor.</Aviso>
-        ) : p === 'woocommerce' ? (
-          <form className="space-y-3 text-sm" onSubmit={enviar}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">{nombre}</h2>
+            <p className="text-sm text-t2">{LLEGADA[p]}</p>
+          </div>
+          {!e.configurada ? (
+            <span className="etiqueta" title="Falta configurar la conexión en el servidor.">
+              Todavía no disponible
+            </span>
+          ) : (
+            p !== 'woocommerce' && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => conectar()}
+                disabled={ocupado}
+              >
+                <Plug className="w-4 h-4" aria-hidden />
+                Conectar {nombre}
+              </button>
+            )
+          )}
+        </div>
+        {e.configurada && p === 'woocommerce' && (
+          <form className="space-y-4 text-sm border-t border-line pt-4" onSubmit={enviar}>
             <p className="text-t2">
               En tu WordPress, abrí WooCommerce → Ajustes → Avanzado → API REST y agregá una clave
               con permiso de lectura y escritura. Copiá acá las dos que te muestra.
             </p>
             <label className="block" htmlFor="woo-url">
-              Dirección de tu tienda
+              <span className="text-xs font-semibold text-t2">Dirección de tu tienda</span>
               <input {...campo('url')} type="url" placeholder="https://mitienda.com.ar" />
             </label>
-            <label className="block" htmlFor="woo-clave">
-              Clave del cliente
-              <input {...campo('clave')} placeholder="ck_…" />
-            </label>
-            <label className="block" htmlFor="woo-secreto">
-              Clave secreta del cliente
-              <input {...campo('secreto')} type="password" placeholder="cs_…" />
-            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block" htmlFor="woo-clave">
+                <span className="text-xs font-semibold text-t2">Clave del cliente</span>
+                <input {...campo('clave')} placeholder="ck_…" />
+              </label>
+              <label className="block" htmlFor="woo-secreto">
+                <span className="text-xs font-semibold text-t2">Clave secreta del cliente</span>
+                <input {...campo('secreto')} type="password" placeholder="cs_…" />
+              </label>
+            </div>
             <button type="submit" className="btn btn-primary" disabled={ocupado}>
               <Plug className="w-4 h-4" aria-hidden />
               Conectar
             </button>
           </form>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => conectar()}
-            disabled={ocupado}
-          >
-            <Plug className="w-4 h-4" aria-hidden />
-            Conectar {nombre}
-          </button>
         )}
       </section>
     );
