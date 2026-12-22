@@ -68,9 +68,13 @@ describe('portada con escenas 3D (landing-3d)', () => {
     const imagenes = [...container.querySelectorAll('img[src*="escena-"]')];
     expect(imagenes.length).toBe(1);
     for (const img of imagenes) expect(img.getAttribute('aria-hidden')).toBe('true');
-    for (const el of container.querySelectorAll('[src], [href]')) {
+    // Nada se descarga de afuera; los enlaces externos (redes, contacto) abren aparte y sin referer.
+    for (const el of container.querySelectorAll('[src], [href]:not(a)')) {
       const destino = el.getAttribute('src') ?? el.getAttribute('href')!;
       expect(destino, destino).not.toMatch(/^(https?:)?\/\//);
+    }
+    for (const a of container.querySelectorAll('a[href^="http"]')) {
+      expect(a.getAttribute('rel'), a.getAttribute('href')!).toContain('noopener');
     }
     expect((window as Window & { __THREE__?: string }).__THREE__).toBeUndefined();
   });

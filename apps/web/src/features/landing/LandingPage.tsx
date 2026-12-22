@@ -22,7 +22,8 @@ import { TextoQueSeArma } from '@/features/publico/TextoQueSeArma';
 import { Logo } from '@/ui/Logo';
 import { FrenteAFrente } from './FrenteAFrente';
 import { MarquesinaRubros } from './MarquesinaRubros';
-import { NavSecciones, SECCIONES } from './NavSecciones';
+import { NavSecciones } from './NavSecciones';
+import { PiePagina } from '@/features/publico/PiePagina';
 import { ViajeDelCamion } from './ViajeDelCamion';
 import { HechoParaArgentina } from './HechoParaArgentina';
 
@@ -354,49 +355,7 @@ export function LandingPage() {
           </section>
         </main>
 
-        <footer className="border-t border-line">
-          <div className="max-w-6xl mx-auto px-4 md:px-6 pt-14 pb-8">
-            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
-              <div className="max-w-xs">
-                <Logo />
-                <p className="mt-4 text-sm text-t2">
-                  Stock, márgenes y reposición para comercios argentinos, en un solo lugar.
-                </p>
-              </div>
-              <nav aria-label="Producto">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-t3">Producto</h2>
-                <ul className="mt-4 space-y-2.5 text-sm">
-                  {SECCIONES.map((s) => (
-                    <li key={s.id}>
-                      <a href={`#${s.id}`} className="text-t2 hover:text-t1 transition-colors">
-                        {s.texto}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-              <nav aria-label="Cuenta">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-t3">Cuenta</h2>
-                <ul className="mt-4 space-y-2.5 text-sm">
-                  <li>
-                    <Link to="/registro" className="text-t2 hover:text-t1 transition-colors">
-                      Crear cuenta gratis
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/login" className="text-t2 hover:text-t1 transition-colors">
-                      Ingresar
-                    </Link>
-                  </li>
-                </ul>
-              </nav>
-            </div>
-            <div className="mt-12 pt-6 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs text-t3">
-              <span>© {new Date().getFullYear()} InventarioSmart. Hecho en Argentina.</span>
-              <span>Un producto de SoftStudio</span>
-            </div>
-          </div>
-        </footer>
+        <PiePagina />
       </div>
     </Animado>
   );

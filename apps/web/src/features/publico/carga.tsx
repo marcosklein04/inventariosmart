@@ -9,6 +9,12 @@ export const LandingPublica = lazy(() =>
 export const LoginPublico = lazy(() =>
   import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
 );
+export const TerminosPublico = lazy(() =>
+  import('@/features/legal/Legal').then((m) => ({ default: m.Terminos })),
+);
+export const PrivacidadPublica = lazy(() =>
+  import('@/features/legal/Legal').then((m) => ({ default: m.Privacidad })),
+);
 export const RegistroPublico = lazy(() =>
   import('@/features/auth/RegistroPage').then((m) => ({ default: m.RegistroPage })),
 );

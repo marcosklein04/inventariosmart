@@ -112,7 +112,24 @@ export function RegistroPage() {
             onChange={(e) => setAcepta(e.target.checked)}
             className="accent-brand w-4 h-4 mt-0.5 shrink-0"
           />
-          Acepto los términos y la política de privacidad
+          <span>
+            Acepto los{' '}
+            <Link
+              to="/terminos"
+              target="_blank"
+              className="text-brand-3 font-semibold hover:underline"
+            >
+              términos
+            </Link>{' '}
+            y la{' '}
+            <Link
+              to="/privacidad"
+              target="_blank"
+              className="text-brand-3 font-semibold hover:underline"
+            >
+              política de privacidad
+            </Link>
+          </span>
         </label>
 
         {error && (

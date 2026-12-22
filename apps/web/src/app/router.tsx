@@ -34,7 +34,13 @@ import { ReportePage } from '@/features/reportes/ReportePage';
 import { ReportesPage } from '@/features/reportes/ReportesPage';
 import { QuiebresPage } from '@/features/quiebres/QuiebresPage';
 import { StockParadoPage } from '@/features/stock-parado/StockParadoPage';
-import { CargaPublica, LoginPublico, RegistroPublico } from '@/features/publico/carga';
+import {
+  CargaPublica,
+  LoginPublico,
+  PrivacidadPublica,
+  RegistroPublico,
+  TerminosPublico,
+} from '@/features/publico/carga';
 import { AppShell } from './AppShell';
 import { NoEncontrada } from './NoEncontrada';
 
@@ -52,6 +58,22 @@ export const router = createBrowserRouter([
     element: (
       <CargaPublica>
         <RegistroPublico />
+      </CargaPublica>
+    ),
+  },
+  {
+    path: '/terminos',
+    element: (
+      <CargaPublica>
+        <TerminosPublico />
+      </CargaPublica>
+    ),
+  },
+  {
+    path: '/privacidad',
+    element: (
+      <CargaPublica>
+        <PrivacidadPublica />
       </CargaPublica>
     ),
   },
