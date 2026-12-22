@@ -14,18 +14,18 @@ export interface Alertas {
 
 function Badge({ n, critico, punto }: { n: number; critico: boolean; punto: boolean }) {
   if (n <= 0) return null;
-  const tono = critico ? 'bg-crit/20 text-crit pulso' : 'bg-warn/20 text-warn';
+  const tono = critico ? 'bg-crit/20 text-crit' : 'bg-fill text-t2';
   if (punto) {
     return (
       <span
-        className={`absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full ${critico ? 'bg-crit pulso' : 'bg-warn'}`}
+        className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${critico ? 'bg-crit' : 'bg-warn'}`}
         aria-hidden
       />
     );
   }
   return (
     <span
-      className={`ml-auto min-w-5 px-1.5 py-0.5 rounded-full text-[11px] font-bold text-center tabular-nums ${tono}`}
+      className={`ml-auto min-w-5 px-1.5 py-0.5 rounded-md text-[11px] font-bold text-center tabular-nums ${tono}`}
       aria-hidden
     >
       {n}
@@ -52,9 +52,7 @@ export function SeccionesNav({
           {colapsada ? (
             i > 0 && <hr className="mx-3 mb-3 border-line" />
           ) : (
-            <p className="px-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-t3">
-              {s.titulo}
-            </p>
+            <p className="px-3 mb-1 text-xs font-medium text-t3">{s.titulo}</p>
           )}
           <ul className="space-y-0.5">
             {s.items.map((item, j) => {

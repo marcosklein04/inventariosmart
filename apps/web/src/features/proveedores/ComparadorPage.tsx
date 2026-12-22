@@ -143,7 +143,7 @@ export function ComparadorPage() {
               <section className="card overflow-hidden hidden md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="text-xs uppercase tracking-wider text-t3 bg-fill">
+                    <thead className="text-xs text-t3 bg-fill">
                       <tr>
                         <th className="text-left px-5 py-3">Insumo</th>
                         <th className="text-left px-3 py-3">Recomendado</th>

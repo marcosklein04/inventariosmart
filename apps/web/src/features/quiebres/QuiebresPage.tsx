@@ -148,7 +148,7 @@ export function QuiebresPage() {
               <section className="card overflow-hidden hidden md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="text-xs uppercase tracking-wider text-t3 bg-fill">
+                    <thead className="text-xs text-t3 bg-fill">
                       <tr>
                         <th className="text-left px-5 py-3">Producto</th>
                         <th className="text-right px-3 py-3">Sin stock</th>

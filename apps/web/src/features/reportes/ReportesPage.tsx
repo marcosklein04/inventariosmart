@@ -112,9 +112,7 @@ export function ReportesPage() {
                 <Entrada as="li" indice={i} key={r.id}>
                   <Link to={`/reportes/${r.id}`} className="card card-hover p-5 flex gap-4 h-full">
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-t2">
-                        {formatearSemana(r.semana)}
-                      </div>
+                      <div className="text-xs text-t2">{formatearSemana(r.semana)}</div>
                       <div className="text-xl font-extrabold tabular-nums">
                         {formatearPesos(r.ventasNetas)}
                       </div>

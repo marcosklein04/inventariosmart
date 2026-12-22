@@ -66,7 +66,7 @@ function Kpi({
         <Icono className="w-5 h-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <dt className="text-t2 text-xs font-semibold uppercase tracking-wider">{titulo}</dt>
+        <dt className="text-t2 text-xs">{titulo}</dt>
         {cargando ? (
           <>
             <Skeleton variante="numero" className="mt-1.5" />

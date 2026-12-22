@@ -1,5 +1,4 @@
 import { mesActual, planCumple, type IndicadorValor } from '@inventariosmart/shared';
-import { Landmark } from 'lucide-react';
 import { Link } from 'react-router';
 import { mensajeDe } from '@/lib/api';
 import { useDashboard } from '@/lib/dashboard';
@@ -28,15 +27,15 @@ function Dato({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-t2 text-xs font-semibold uppercase tracking-wider truncate">{titulo}</dt>
+      <dt className="text-t2 text-sm">{titulo}</dt>
       {cargando ? (
         <Skeleton variante="numero" className="mt-1.5" />
       ) : (
         <>
-          <dd className="text-lg font-extrabold tabular-nums whitespace-nowrap mt-0.5">
+          <dd className="text-lg font-semibold tabular-nums whitespace-nowrap mt-0.5">
             {valor ?? '—'}
           </dd>
-          <dd className="text-[11px] text-t3 truncate">{valor === null ? 'Sin datos' : pie}</dd>
+          <dd className="text-xs text-t3 truncate">{valor === null ? 'Sin datos' : pie}</dd>
         </>
       )}
     </div>
@@ -64,15 +63,11 @@ export function Contexto({ conStock }: { conStock: boolean }) {
   return (
     <section className="space-y-3" aria-labelledby="titulo-contexto">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2
-          id="titulo-contexto"
-          className="text-sm font-semibold text-t2 uppercase tracking-wider flex items-center gap-2"
-        >
-          <Landmark className="w-4 h-4" aria-hidden />
-          Contexto
+        <h2 id="titulo-contexto" className="font-semibold">
+          Inflación y dólar
         </h2>
         {veComparacion && (
-          <Link to="/inflacion" className="text-xs font-semibold text-brand-3 hover:underline">
+          <Link to="/inflacion" className="text-sm text-t2 hover:text-t1 hover:underline">
             Comparar con mis precios
           </Link>
         )}
@@ -82,7 +77,7 @@ export function Contexto({ conStock }: { conStock: boolean }) {
       ) : (
         <>
           <dl
-            className={`card p-4 grid gap-4 grid-cols-2 ${conStock ? 'lg:grid-cols-4' : 'sm:grid-cols-3'}`}
+            className={`card p-5 grid gap-5 grid-cols-2 ${conStock ? 'lg:grid-cols-4' : 'sm:grid-cols-3'}`}
           >
             <Dato
               titulo="Inflación del mes"

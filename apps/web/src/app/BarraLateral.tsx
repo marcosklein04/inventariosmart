@@ -60,9 +60,9 @@ export function BarraLateral({
       </div>
 
       {!colapsada && (
-        <div className="card !rounded-2xl px-3 py-2.5 leading-tight !shadow-none">
-          <p className="text-sm font-bold truncate">{datos.comercio}</p>
-          <p className="text-[11px] text-t2">{datos.rol}</p>
+        <div className="px-3 leading-tight">
+          <p className="text-sm font-semibold truncate">{datos.comercio}</p>
+          <p className="text-xs text-t3">{datos.rol}</p>
         </div>
       )}
 

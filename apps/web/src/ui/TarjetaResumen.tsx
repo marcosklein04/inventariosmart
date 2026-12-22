@@ -21,7 +21,7 @@ export function TarjetaResumen({
 }) {
   return (
     <Entrada as="div" indice={indice} className="card p-5">
-      <dt className="text-xs font-semibold uppercase tracking-wider text-t3 flex items-center gap-2">
+      <dt className="text-xs text-t3 flex items-center gap-2">
         <Icono className={`w-4 h-4 ${COLOR[tono]}`} aria-hidden />
         {titulo}
       </dt>

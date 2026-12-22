@@ -1,14 +1,10 @@
-import { ETIQUETA_PLATAFORMA, NOMBRE_PLAN, planCumple } from '@inventariosmart/shared';
-import { Activity, ArrowLeftRight, BellRing, Package } from 'lucide-react';
+import { ETIQUETA_PLATAFORMA, planCumple } from '@inventariosmart/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Dashboard } from '@/features/dashboard/Dashboard';
 import { Contexto } from '@/features/inflacion/Contexto';
-import { useResumenAlertas } from '@/lib/alertas';
 import { api, desenvolver, mensajeDe } from '@/lib/api';
-import { saludo } from '@/lib/inicio-formato';
 import { useMe } from '@/lib/me';
-import { RUTA_PLAN } from '@/lib/plan-formato';
 import { useProductos } from '@/lib/productos';
 import { RUTA_INTEGRACIONES, useTiendas } from '@/lib/tiendas';
 import { Aviso } from '@/ui/Aviso';
@@ -30,7 +26,6 @@ export function HomePage() {
   const esEmpleado = rol === 'EMPLEADO';
   const vePanel = rol === 'DUENIO' || rol === 'CONTADOR';
   const conAlertas = vePanel && planCumple(me.data?.plan ?? 'FREE', 'PRO');
-  const alertas = useResumenAlertas(conAlertas);
   const tiendas = useTiendas(conAlertas && rol === 'DUENIO').data ?? [];
   const porRevisar = tiendas.reduce((n, t) => n + t.porRevisar.length, 0);
   const cortada = tiendas.find((t) => t.tienda?.sinAcceso);
@@ -44,29 +39,20 @@ export function HomePage() {
   };
 
   if (!me.data) return null;
-  const { comercio, plan } = me.data;
-  const activas = alertas.data?.activas ?? 0;
+  const { comercio } = me.data;
+  const caido = health.isError || (health.data && health.data.db !== 'ok');
 
   return (
     <div className="space-y-8">
-      <header className="space-y-3">
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-          {saludo()}, <span className="acento-serif">{comercio.nombre}</span>
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          <Link to={RUTA_PLAN} className="etiqueta etiqueta-acento capa">
-            Plan {NOMBRE_PLAN[plan]}
-          </Link>
-          {conAlertas && alertas.isSuccess && (
-            <Link to="/alertas" className="etiqueta capa">
-              <BellRing className="w-3.5 h-3.5" aria-hidden />
-              {activas === 0
-                ? 'Sin alertas de reposición'
-                : `${activas} ${activas === 1 ? 'alerta activa' : 'alertas activas'}`}
-            </Link>
-          )}
-        </div>
-      </header>
+      {!vePanel && <h1 className="text-2xl font-bold tracking-tight">{comercio.nombre}</h1>}
+
+      {caido && (
+        <Aviso tono="error">
+          {health.isError
+            ? mensajeDe(health.error)
+            : 'La base de datos no responde: los datos pueden no estar al día.'}
+        </Aviso>
+      )}
 
       {(porRevisar > 0 || cortada) && (
         <Aviso tono="warn">
@@ -83,55 +69,27 @@ export function HomePage() {
 
       <Contexto conStock={vePanel} />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Más información">
-        {esEmpleado && (
-          <>
-            <Link to="/productos" className="card card-hover p-4">
-              <Package className="w-4 h-4 text-brand-3 mb-2" aria-hidden />
-              <h2 className="font-bold text-sm">Inventario</h2>
-              <p className="text-t2 text-xs">Productos, precios y stock con su estado.</p>
-              {bajos.isSuccess && sinStock.isSuccess && (
-                <p className="text-xs mt-2">
-                  <span className="text-warn font-semibold">{conteo(bajos)} con stock bajo</span>
-                  <span className="text-t3"> · </span>
-                  <span className="text-crit font-semibold">{conteo(sinStock)} sin stock</span>
-                </p>
-              )}
-            </Link>
-            <Link to="/movimientos/nuevo" className="card card-hover p-4">
-              <ArrowLeftRight className="w-4 h-4 text-brand-3 mb-2" aria-hidden />
-              <h2 className="font-bold text-sm">Registrar un movimiento</h2>
-              <p className="text-t2 text-xs">
-                Ventas, ingresos y ajustes; el stock se actualiza solo.
+      {esEmpleado && (
+        <section className="grid gap-3 sm:grid-cols-2" aria-label="Accesos">
+          <Link to="/productos" className="card card-hover p-5">
+            <h2 className="font-semibold">Inventario</h2>
+            <p className="text-t2 text-sm">Productos, precios y stock con su estado.</p>
+            {bajos.isSuccess && sinStock.isSuccess && (
+              <p className="text-sm mt-2">
+                <span className="text-warn">{conteo(bajos)} con stock bajo</span>
+                <span className="text-t3">, </span>
+                <span className="text-crit">{conteo(sinStock)} sin stock</span>
               </p>
-            </Link>
-          </>
-        )}
-        <article className="card p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <Activity className="w-4 h-4 text-ok" aria-hidden />
-            <h2 className="font-bold text-sm">Estado del servicio</h2>
-          </div>
-          {health.isError ? (
-            <p className="text-xs text-crit">{mensajeDe(health.error)}</p>
-          ) : (
-            <dl className="text-xs space-y-1">
-              <div className="flex justify-between">
-                <dt className="text-t2">API</dt>
-                <dd className="font-semibold text-ok">{health.data?.status ?? '…'}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-t2">Base de datos</dt>
-                <dd
-                  className={`font-semibold ${health.data?.db === 'ok' ? 'text-ok' : 'text-crit'}`}
-                >
-                  {health.data?.db ?? '…'}
-                </dd>
-              </div>
-            </dl>
-          )}
-        </article>
-      </section>
+            )}
+          </Link>
+          <Link to="/movimientos/nuevo" className="card card-hover p-5">
+            <h2 className="font-semibold">Registrar un movimiento</h2>
+            <p className="text-t2 text-sm">
+              Ventas, ingresos y ajustes; el stock se actualiza solo.
+            </p>
+          </Link>
+        </section>
+      )}
     </div>
   );
 }

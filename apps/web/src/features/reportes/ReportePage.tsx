@@ -84,7 +84,7 @@ function Kpi({
         <Icono className="w-5 h-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <dt className="text-t2 text-xs font-semibold uppercase tracking-wider">{titulo}</dt>
+        <dt className="text-t2 text-xs">{titulo}</dt>
         <dd
           className={`text-lg sm:text-xl font-extrabold leading-tight mt-0.5 whitespace-nowrap ${claseValor}`}
         >
@@ -195,9 +195,7 @@ export function ReportePage() {
         <>
           <header className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-3">
-                Semana {c.semana}
-              </p>
+              <p className="text-xs text-brand-3">Semana {c.semana}</p>
               <h1 className="text-2xl font-extrabold tracking-tight">
                 Tu semana del {formatearSemana(c.semana)}
               </h1>

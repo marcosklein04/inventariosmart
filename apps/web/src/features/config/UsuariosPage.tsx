@@ -146,7 +146,7 @@ export function UsuariosPage() {
 
       <section className="card overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="text-xs uppercase tracking-wider text-t3 bg-fill">
+          <thead className="text-xs text-t3 bg-fill">
             <tr>
               <th className="text-left px-5 py-3">Usuario</th>
               <th className="text-left px-3 py-3">Rol</th>

@@ -227,9 +227,7 @@ export function AsistentePage() {
               </select>
             </label>
             <nav className="hidden lg:block card overflow-hidden" aria-label="Conversaciones">
-              <h2 className="px-4 py-3 text-xs uppercase tracking-wider text-t3 bg-fill">
-                Conversaciones
-              </h2>
+              <h2 className="px-4 py-3 text-xs text-t3 bg-fill">Conversaciones</h2>
               {conversaciones.isPending && <SkeletonFilas filas={3} />}
               {conversaciones.isError && (
                 <p className="p-4 text-sm text-crit">{mensajeDe(conversaciones.error)}</p>

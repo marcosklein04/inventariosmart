@@ -194,7 +194,7 @@ export function ImportarProductosPage() {
 
           <div className="card overflow-x-auto">
             <table className="w-full text-sm min-w-[760px]">
-              <thead className="text-xs uppercase tracking-wider text-t3 bg-fill">
+              <thead className="text-xs text-t3 bg-fill">
                 <tr>
                   <th className="text-right px-4 py-3">Fila</th>
                   <th className="text-left px-3 py-3">Código</th>

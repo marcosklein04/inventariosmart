@@ -92,7 +92,8 @@ export function formatearPesos(monto: string | number | undefined): string {
 }
 
 export const ETIQUETA_ESTADO: Record<EstadoStock, { texto: string; clase: string }> = {
-  OK: { texto: 'OK', clase: 'bg-ok/15 text-ok' },
+  // El estado normal no se marca: sólo resalta lo que hay que atender.
+  OK: { texto: 'OK', clase: 'sr-only' },
   BAJO: { texto: 'Bajo', clase: 'bg-warn/15 text-warn' },
   SIN_STOCK: { texto: 'Sin stock', clase: 'bg-crit/15 text-crit' },
 };

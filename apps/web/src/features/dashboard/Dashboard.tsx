@@ -1,15 +1,4 @@
 import { ETIQUETA_MOTIVO_RESUMEN, mesActual, type Mes } from '@inventariosmart/shared';
-import {
-  AlertTriangle,
-  Archive,
-  BellRing,
-  Boxes,
-  type LucideIcon,
-  PackageX,
-  Percent,
-  ShoppingBag,
-  TrendingUp,
-} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatearCobertura } from '@/lib/alertas';
@@ -23,14 +12,10 @@ import {
   detallePanel as detallePanelParado,
   formatearCapital,
 } from '@/lib/stock-parado-formato';
-import { claseSigno, formatearPct } from '@/lib/rentabilidad';
-import { Anillo } from '@/ui/Anillo';
+import { formatearPct } from '@/lib/rentabilidad';
 import { Aviso } from '@/ui/Aviso';
-import { Barra } from '@/ui/Barra';
-import { Entrada } from '@/ui/Entrada';
 import { SelectorMes } from '@/ui/SelectorMes';
 import { Skeleton } from '@/ui/Skeleton';
-import { useContador } from '@/ui/useContador';
 
 const entero = new Intl.NumberFormat('es-AR');
 
@@ -51,132 +36,102 @@ function fraseDelMes(d: {
   return `${base}, un ${formatearPct(String(Math.abs(n)))} ${n > 0 ? 'más' : 'menos'} que el mes pasado.`;
 }
 
-/** Tarjeta del panel que lleva a una página de análisis del stock (HU-18, HU-19). */
-function TarjetaAnalisis({
-  indice,
-  to,
-  Icono,
-  tono,
-  titulo,
-  monto,
-  detalle,
-}: {
-  indice: number;
-  to: string;
-  Icono: LucideIcon;
-  tono: 'crit' | 'warn';
-  titulo: string;
-  monto: string;
-  detalle: string;
-}) {
-  const color = tono === 'crit' ? 'bg-crit/15 text-crit' : 'bg-warn/15 text-warn';
-  return (
-    <Entrada as="article" indice={indice} className="card p-5">
-      <Link to={to} className="flex flex-wrap items-center justify-between gap-3 group h-full">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${color}`}>
-            <Icono className="w-5 h-5" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h3 className="font-bold">{titulo}</h3>
-            <p className="text-sm text-t2">
-              <span
-                className={`font-extrabold tabular-nums ${tono === 'crit' ? 'text-crit' : 'text-warn'}`}
-              >
-                {monto}
-              </span>{' '}
-              {detalle}
-            </p>
-          </div>
-        </div>
-        <span className="text-xs font-semibold text-brand-3 group-hover:underline">
-          Ver detalle
-        </span>
-      </Link>
-    </Entrada>
-  );
-}
-
-/** Monto que sube hasta su valor (design D4): el `aria-label` lleva el valor final. */
-function MontoAnimado({ valor, className = '' }: { valor: string | null; className?: string }) {
-  const animado = useContador(valor === null ? null : Number(valor));
-  return (
-    <span
-      className={`tabular-nums ${className}`}
-      aria-label={valor === null ? 'No calculable' : formatearPesos(valor)}
-      aria-live="off"
-    >
-      {animado === null ? '—' : formatearPesos(animado.toFixed(2))}
-    </span>
-  );
-}
-
-const TONO: Record<'brand' | 'ok' | 'violet' | 'warn', string> = {
-  brand: 'bg-brand/15 text-brand-3',
-  ok: 'bg-ok/15 text-ok',
-  violet: 'bg-violet/15 text-violet',
-  warn: 'bg-warn/15 text-warn',
-};
+/** Sólo lo negativo se marca: un panel con todo en verde no destaca nada. */
+const negativo = (monto: string | null) => (monto !== null && Number(monto) < 0 ? 'text-crit' : '');
 
 function Kpi({
-  indice,
   titulo,
-  Icono,
-  tono,
   cargando,
   valor,
-  claseValor = '',
   detalle,
-  extra,
-  inversa = false,
 }: {
-  indice: number;
   titulo: string;
-  Icono: LucideIcon;
-  tono: keyof typeof TONO;
   cargando: boolean;
   valor: string | null;
-  claseValor?: string;
-  detalle: string;
-  extra?: React.ReactNode;
-  /** Tarjeta destacada (superficie invertida, web-redesign D5). */
-  inversa?: boolean;
+  detalle: React.ReactNode;
 }) {
-  // En la superficie invertida t2 y t3 pierden contraste: el texto secundario usa opacidad.
-  const secundario = inversa ? 'opacity-70' : 'text-t2';
-  const terciario = inversa ? 'opacity-60' : 'text-t3';
   return (
-    <Entrada
-      indice={indice}
-      className={`card card-hover p-4 flex gap-3 min-w-0 overflow-hidden ${inversa ? 'card-inversa' : ''}`}
-    >
-      <span
-        className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${inversa ? 'bg-brand text-on-brand' : TONO[tono]}`}
-        aria-hidden
-      >
-        <Icono className="w-5 h-5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <dt className={`${secundario} text-xs font-semibold uppercase tracking-wider`}>{titulo}</dt>
-        {cargando ? (
-          <>
-            <Skeleton variante="numero" className="mt-1.5" />
-            <Skeleton variante="linea" className="mt-2" />
-          </>
-        ) : (
-          <>
-            <dd
-              className={`text-lg sm:text-xl font-extrabold leading-tight mt-0.5 whitespace-nowrap ${claseValor}`}
-            >
-              <MontoAnimado valor={valor} />
-            </dd>
-            <dd className={`text-xs ${terciario} mt-1 truncate`}>{detalle}</dd>
-          </>
-        )}
-      </div>
-      {!cargando && extra}
-    </Entrada>
+    <div className="bg-card p-4 sm:p-5 min-w-0">
+      <dt className="text-sm text-t2">{titulo}</dt>
+      {cargando ? (
+        <>
+          <Skeleton variante="numero" className="mt-2" />
+          <Skeleton variante="linea" className="mt-2" />
+        </>
+      ) : (
+        <>
+          <dd
+            className={`mt-1 text-lg sm:text-2xl font-bold tabular-nums tracking-tight ${negativo(valor)}`}
+          >
+            {valor === null ? '—' : formatearPesos(valor)}
+          </dd>
+          <dd className="mt-1 text-xs text-t3">{detalle}</dd>
+        </>
+      )}
+    </div>
   );
+}
+
+/** Encabezado de un bloque del panel: título y, a la derecha, el enlace a la página completa. */
+function Cabecera({ titulo, to, enlace }: { titulo: string; to?: string; enlace?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
+      <h3 className="font-semibold">{titulo}</h3>
+      {to && (
+        <Link to={to} className="text-sm text-t2 hover:text-t1 hover:underline">
+          {enlace}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+interface FilaReponer {
+  id: string;
+  nombre: string;
+  situacion: string;
+  critica: boolean;
+  pedir: number | null;
+}
+
+/**
+ * Une las alertas de stock (sin stock, bajo el mínimo) y las de reposición en una sola lista por
+ * producto: antes el mismo producto aparecía en dos tarjetas.
+ */
+function filasReponer(
+  a: NonNullable<ReturnType<typeof useDashboard>['data']>['alertas'],
+): FilaReponer[] {
+  const filas = new Map<string, FilaReponer>();
+  for (const p of a.sinStock.items)
+    filas.set(p.id, {
+      id: p.id,
+      nombre: p.nombre,
+      situacion: 'Sin stock',
+      critica: true,
+      pedir: null,
+    });
+  for (const p of a.stockBajo.items)
+    filas.set(p.id, {
+      id: p.id,
+      nombre: p.nombre,
+      situacion: `Quedan ${p.stockActual} (mínimo ${p.stockSeguridad})`,
+      critica: false,
+      pedir: null,
+    });
+  for (const r of a.reposicion?.items ?? []) {
+    const previa = filas.get(r.producto.id);
+    filas.set(r.producto.id, {
+      id: r.producto.id,
+      nombre: r.producto.nombre,
+      situacion:
+        previa?.situacion === 'Sin stock'
+          ? 'Sin stock'
+          : `${formatearCobertura(r.diasCobertura)} de stock`.replace(/^./, (c) => c.toUpperCase()),
+      critica: previa?.critica || r.severidad === 'CRITICA',
+      pedir: r.cantidadSugerida,
+    });
+  }
+  return [...filas.values()].sort((x, y) => Number(y.critica) - Number(x.critica));
 }
 
 /** Panel financiero del mes para DUENIO y CONTADOR (HU-04). */
@@ -187,12 +142,16 @@ export function Dashboard({ puedeOperar }: { puedeOperar: boolean }) {
   const conQuiebres = !!d?.quiebres && Number(d.quiebres.gananciaPerdida) > 0;
   const conParado = !!d?.stockParado && Number(d.stockParado.capitalParado) > 0;
   const cargando = panel.isPending;
+  const reponer = d ? filasReponer(d.alertas) : [];
+  const variacion = d?.mesAnterior.variacionVentasPct ?? null;
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold first-letter:uppercase">{formatearMes(periodo)}</h2>
+          <h1 className="text-2xl font-bold tracking-tight first-letter:uppercase">
+            {formatearMes(periodo)}
+          </h1>
           <p className="text-t2 text-sm">
             {d ? fraseDelMes(d) : panel.isError ? mensajeDe(panel.error) : 'Cargando el panel…'}
           </p>
@@ -200,80 +159,51 @@ export function Dashboard({ puedeOperar }: { puedeOperar: boolean }) {
         <SelectorMes valor={periodo} onChange={setPeriodo} />
       </div>
 
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 text-sm">
+      {/* gap-px sobre el color del borde: líneas de 1 px entre celdas en cualquier cantidad de columnas. */}
+      <dl className="card overflow-hidden grid grid-cols-2 xl:grid-cols-4 gap-px !bg-line">
         <Kpi
-          indice={0}
-          titulo="Stock valorizado"
-          inversa
-          Icono={Boxes}
-          tono="brand"
-          cargando={cargando}
-          valor={d?.stock.valorizacion ?? null}
-          detalle={
-            d
-              ? `${entero.format(d.stock.unidades)} unidades en ${d.stock.productosActivos} productos`
-              : ''
-          }
-        />
-        <Kpi
-          indice={1}
           titulo="Ventas netas del mes"
-          Icono={ShoppingBag}
-          tono="violet"
           cargando={cargando}
           valor={d?.ventas.ventasNetas ?? null}
           detalle={
-            d
-              ? d.mesAnterior.variacionVentasPct === null
-                ? `Mes anterior: ${formatearPesos(d.mesAnterior.ventasNetas)}`
-                : `${Number(d.mesAnterior.variacionVentasPct) >= 0 ? '▲' : '▼'} ${formatearPct(d.mesAnterior.variacionVentasPct)} vs. mes anterior`
-              : ''
+            d &&
+            (variacion === null ? (
+              `Mes anterior: ${formatearPesos(d.mesAnterior.ventasNetas)}`
+            ) : (
+              <>
+                <span className={Number(variacion) < 0 ? 'text-crit' : 'text-ok'}>
+                  {Number(variacion) >= 0 ? '+' : '−'}
+                  {formatearPct(String(Math.abs(Number(variacion))))}
+                </span>{' '}
+                respecto del mes anterior
+              </>
+            ))
           }
         />
         <Kpi
-          indice={2}
           titulo="Margen bruto"
-          Icono={TrendingUp}
-          tono="ok"
           cargando={cargando}
           valor={d?.ventas.margenBruto ?? null}
-          claseValor={d ? claseSigno(d.ventas.margenBruto) : ''}
-          detalle={d ? `${formatearPct(d.ventas.margenBrutoPct)} sobre ventas` : ''}
-          extra={
-            d && (
-              <Anillo
-                valor={d.ventas.margenBrutoPct === null ? null : Number(d.ventas.margenBrutoPct)}
-                etiqueta="Margen bruto sobre ventas"
-                tamanio={56}
-                grosor={6}
-              />
-            )
+          detalle={d && `${formatearPct(d.ventas.margenBrutoPct)} de las ventas`}
+        />
+        <Kpi
+          titulo="Margen neto"
+          cargando={cargando}
+          valor={d?.ventas.margenNeto ?? null}
+          detalle={
+            d &&
+            (d.ventas.margenNeto === null
+              ? 'Falta cargar los gastos del mes'
+              : `${formatearPct(d.ventas.margenNetoPct)} de las ventas, con ${formatearPesos(d.ventas.gastos)} de gastos`)
           }
         />
         <Kpi
-          indice={3}
-          titulo="Margen neto"
-          Icono={Percent}
-          tono="warn"
+          titulo="Stock valorizado"
           cargando={cargando}
-          valor={d?.ventas.margenNeto ?? null}
-          claseValor={d ? claseSigno(d.ventas.margenNeto) : ''}
+          valor={d?.stock.valorizacion ?? null}
           detalle={
-            d
-              ? d.ventas.margenNeto === null
-                ? 'No calculable'
-                : `${formatearPct(d.ventas.margenNetoPct)} sobre ventas · gastos ${formatearPesos(d.ventas.gastos)}`
-              : ''
-          }
-          extra={
-            d && (
-              <Anillo
-                valor={d.ventas.margenNetoPct === null ? null : Number(d.ventas.margenNetoPct)}
-                etiqueta="Margen neto sobre ventas"
-                tamanio={56}
-                grosor={6}
-              />
-            )
+            d &&
+            `${entero.format(d.stock.unidades)} unidades en ${d.stock.productosActivos} productos`
           }
         />
       </dl>
@@ -297,270 +227,144 @@ export function Dashboard({ puedeOperar }: { puedeOperar: boolean }) {
       {(conQuiebres || conParado) && (
         <div className="grid gap-4 md:grid-cols-2">
           {conQuiebres && (
-            <TarjetaAnalisis
-              indice={4}
-              to={RUTA_QUIEBRES}
-              Icono={PackageX}
-              tono="crit"
-              titulo="Perdiste por falta de stock"
-              monto={formatearPerdida(d.quiebres!.gananciaPerdida)}
-              detalle={detallePanel(d.quiebres!.productosAfectados)}
-            />
+            <Link to={RUTA_QUIEBRES} className="card card-hover p-5 block">
+              <p className="text-sm text-t2">Ganancia perdida por falta de stock</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-crit">
+                {formatearPerdida(d.quiebres!.gananciaPerdida)}
+              </p>
+              <p className="mt-1 text-xs text-t3">{detallePanel(d.quiebres!.productosAfectados)}</p>
+            </Link>
           )}
           {conParado && (
-            <TarjetaAnalisis
-              indice={5}
-              to={RUTA_STOCK_PARADO}
-              Icono={Archive}
-              tono="warn"
-              titulo="Plata parada en stock"
-              monto={formatearCapital(d.stockParado!.capitalParado)}
-              detalle={detallePanelParado(d.stockParado!.productos)}
-            />
+            <Link to={RUTA_STOCK_PARADO} className="card card-hover p-5 block">
+              <p className="text-sm text-t2">Plata parada en stock sin rotación</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">
+                {formatearCapital(d.stockParado!.capitalParado)}
+              </p>
+              <p className="mt-1 text-xs text-t3">{detallePanelParado(d.stockParado!.productos)}</p>
+            </Link>
           )}
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Entrada as="article" indice={4} className="card p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-ok" aria-hidden />
-              Productos más rentables del mes
-            </h3>
-            <Link to="/rentabilidad" className="text-xs font-semibold text-brand-3 hover:underline">
-              Ver todos
-            </Link>
-          </div>
+      <div className="grid gap-4 lg:grid-cols-2 items-start">
+        <article className="card overflow-hidden">
+          <Cabecera
+            titulo="Para reponer"
+            to={d?.alertas.reposicion ? '/alertas' : puedeOperar ? '/productos' : undefined}
+            enlace={d?.alertas.reposicion ? 'Ver alertas' : 'Ver inventario'}
+          />
           {cargando ? (
-            <div className="space-y-2">
+            <div className="space-y-2 px-5 pb-5">
+              <Skeleton variante="fila" />
+              <Skeleton variante="fila" />
+            </div>
+          ) : !d ? null : reponer.length === 0 ? (
+            <p className="px-5 pb-5 text-sm text-t2">
+              No hay productos sin stock, bajo el mínimo ni por agotarse.
+            </p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="text-xs text-t3 text-left border-y border-line">
+                <tr>
+                  <th className="font-medium px-5 py-2">Producto</th>
+                  <th className="font-medium py-2">Situación</th>
+                  <th className="font-medium py-2 text-right hidden sm:table-cell">Pedir</th>
+                  {puedeOperar && (
+                    <th className="pr-5">
+                      <span className="sr-only">Acción</span>
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {reponer.map((f) => (
+                  <tr key={f.id}>
+                    <td className="px-5 py-2.5 font-medium">{f.nombre}</td>
+                    <td className={`py-2.5 ${f.critica ? 'text-crit' : 'text-t2'}`}>
+                      {f.situacion}
+                    </td>
+                    <td className="py-2.5 text-right tabular-nums text-t2 hidden sm:table-cell">
+                      {f.pedir ?? '—'}
+                    </td>
+                    {puedeOperar && (
+                      <td className="py-2.5 pl-4 pr-5 text-right">
+                        <Link
+                          to={`/movimientos/nuevo?productoId=${f.id}&tipo=INGRESO`}
+                          className="text-sm text-brand-3 hover:underline"
+                        >
+                          Ingresar
+                        </Link>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {d && (
+            <p className="px-5 py-3 text-xs text-t3 border-t border-line empty:hidden">
+              {(d.alertas.sinStock.total > d.alertas.sinStock.items.length ||
+                d.alertas.stockBajo.total > d.alertas.stockBajo.items.length) &&
+                `En total: ${d.alertas.sinStock.total} sin stock y ${d.alertas.stockBajo.total} bajo el mínimo. `}
+              {d.alertas.reposicion === null &&
+                'Con el plan Pro, la app calcula cuándo reponer según tus ventas y la demora de cada proveedor.'}
+            </p>
+          )}
+        </article>
+
+        <article className="card overflow-hidden">
+          <Cabecera
+            titulo="Productos que más ganancia dejaron"
+            to="/rentabilidad"
+            enlace="Ver todos"
+          />
+          {cargando ? (
+            <div className="space-y-2 px-5 pb-5">
               <Skeleton variante="fila" />
               <Skeleton variante="fila" />
               <Skeleton variante="fila" />
             </div>
           ) : d && d.topRentables.length === 0 ? (
-            <p className="text-sm text-t2">
+            <p className="px-5 pb-5 text-sm text-t2">
               Sin ventas en el mes.{' '}
               {puedeOperar && (
-                <Link to="/movimientos/nuevo" className="text-brand-3 font-semibold">
-                  Registrá la primera
+                <Link to="/movimientos/nuevo" className="text-brand-3 hover:underline">
+                  Registrar una venta
                 </Link>
               )}
             </p>
           ) : (
             <table className="w-full text-sm">
-              <tbody>
-                {(d?.topRentables ?? []).map((p, i) => {
-                  const max = Number(d?.topRentables[0]?.margenBrutoMes ?? 0);
-                  return (
-                    <Entrada
-                      as="tr"
-                      indice={i}
-                      key={p.producto.id}
-                      className="border-t border-line first:border-0"
+              <thead className="text-xs text-t3 text-left border-y border-line">
+                <tr>
+                  <th className="font-medium px-5 py-2">Producto</th>
+                  <th className="font-medium py-2 text-right hidden sm:table-cell">Vendidas</th>
+                  <th className="font-medium py-2 pl-3 text-right">Margen</th>
+                  <th className="font-medium py-2 pl-3 pr-5 text-right">Ganancia</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {(d?.topRentables ?? []).map((p) => (
+                  <tr key={p.producto.id}>
+                    <td className="px-5 py-2.5 font-medium">{p.producto.nombre}</td>
+                    <td className="py-2.5 text-right tabular-nums text-t2 hidden sm:table-cell">
+                      {entero.format(p.unidadesVendidas)}
+                    </td>
+                    <td className="py-2.5 pl-3 text-right tabular-nums text-t2">
+                      {formatearPct(p.margenBrutoPct)}
+                    </td>
+                    <td
+                      className={`py-2.5 pl-3 pr-5 text-right tabular-nums font-medium ${negativo(p.margenBrutoMes)}`}
                     >
-                      <td className="py-2 pr-2 text-t3 tabular-nums w-6">{i + 1}</td>
-                      <td className="py-2">
-                        <div className="font-semibold">{p.producto.nombre}</div>
-                        <div className="text-xs text-t2">
-                          {p.unidadesVendidas} vendidas · {formatearPct(p.margenBrutoPct)} de margen
-                        </div>
-                        <Barra
-                          valor={Number(p.margenBrutoMes)}
-                          maximo={max > 0 ? max : 1}
-                          etiqueta={`Margen bruto de ${p.producto.nombre} respecto del primero`}
-                          className="mt-1.5 max-w-48"
-                        />
-                      </td>
-                      <td
-                        className={`py-2 text-right tabular-nums font-semibold ${claseSigno(p.margenBrutoMes)}`}
-                      >
-                        {formatearPesos(p.margenBrutoMes)}
-                      </td>
-                    </Entrada>
-                  );
-                })}
+                      {formatearPesos(p.margenBrutoMes)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}
-        </Entrada>
-
-        <Entrada as="article" indice={5} className="card p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-warn" aria-hidden />
-              Alertas activas
-            </h3>
-            {puedeOperar && (
-              <Link to="/productos" className="text-xs font-semibold text-brand-3 hover:underline">
-                Ver inventario
-              </Link>
-            )}
-          </div>
-          {cargando ? (
-            <div className="space-y-2">
-              <Skeleton variante="fila" />
-              <Skeleton variante="fila" />
-            </div>
-          ) : d &&
-            d.alertas.sinStock.total === 0 &&
-            d.alertas.stockBajo.total === 0 &&
-            !d.alertas.faltanGastos ? (
-            <p className="text-sm text-ok">
-              Todo en orden: no hay productos sin stock ni por debajo del mínimo.
-            </p>
-          ) : (
-            <ul className="space-y-2 text-sm">
-              {d?.alertas.sinStock.items.map((a, i) => (
-                <Entrada
-                  as="li"
-                  indice={i}
-                  key={a.id}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <span className="flex items-center gap-2">
-                    <PackageX className="w-4 h-4 text-crit" aria-hidden />
-                    <span>
-                      <b>{a.nombre}</b> <span className="text-t2">sin stock</span>
-                    </span>
-                  </span>
-                  {puedeOperar && (
-                    <Link
-                      to={`/movimientos/nuevo?productoId=${a.id}&tipo=INGRESO`}
-                      className="text-xs font-semibold text-brand-3 hover:underline whitespace-nowrap"
-                    >
-                      Ingresar
-                    </Link>
-                  )}
-                </Entrada>
-              ))}
-              {d?.alertas.stockBajo.items.map((a, i) => (
-                <Entrada
-                  as="li"
-                  indice={(d.alertas.sinStock.items.length ?? 0) + i}
-                  key={a.id}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <AlertTriangle className="w-4 h-4 text-warn shrink-0" aria-hidden />
-                    <span className="min-w-0">
-                      <b>{a.nombre}</b>{' '}
-                      <span className="text-t2">
-                        quedan {a.stockActual}, mínimo {a.stockSeguridad}
-                      </span>
-                      <Barra
-                        valor={a.stockActual}
-                        maximo={Math.max(a.stockSeguridad * 2, 1)}
-                        critico={0}
-                        alerta={a.stockSeguridad}
-                        etiqueta={`Stock de ${a.nombre} respecto del mínimo`}
-                        className="mt-1 max-w-40"
-                      />
-                    </span>
-                  </span>
-                  {puedeOperar && (
-                    <Link
-                      to={`/movimientos/nuevo?productoId=${a.id}&tipo=INGRESO`}
-                      className="text-xs font-semibold text-brand-3 hover:underline whitespace-nowrap"
-                    >
-                      Ingresar
-                    </Link>
-                  )}
-                </Entrada>
-              ))}
-              {d &&
-                (d.alertas.sinStock.total > d.alertas.sinStock.items.length ||
-                  d.alertas.stockBajo.total > d.alertas.stockBajo.items.length) && (
-                  <li className="text-xs text-t3">
-                    {d.alertas.sinStock.total} sin stock y {d.alertas.stockBajo.total} con stock
-                    bajo en total.
-                  </li>
-                )}
-              {d?.alertas.faltanGastos && (
-                <li className="text-t2">
-                  Faltan los gastos del mes: sin ellos no se calcula el margen neto.
-                </li>
-              )}
-            </ul>
-          )}
-        </Entrada>
-
-        <Entrada as="article" indice={6} className="card p-5 lg:col-span-2">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold flex items-center gap-2">
-              <BellRing className="w-4 h-4 text-warn" aria-hidden />
-              Reposición
-            </h3>
-            {d?.alertas.reposicion && (
-              <Link to="/alertas" className="text-xs font-semibold text-brand-3 hover:underline">
-                Ver alertas
-              </Link>
-            )}
-          </div>
-          {cargando ? (
-            <div className="space-y-2">
-              <Skeleton variante="fila" />
-              <Skeleton variante="fila" />
-            </div>
-          ) : !d ? null : d.alertas.reposicion === null ? (
-            <p className="text-sm text-t2">
-              Alertas predictivas de reposición: disponibles en el plan PRO. Calculan cuándo reponer
-              según tus ventas y el lead time de cada proveedor.
-            </p>
-          ) : d.alertas.reposicion.total === 0 ? (
-            <p className="text-sm text-ok">
-              Ningún producto se va a quedar sin stock antes de que llegue la reposición.
-            </p>
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 text-sm">
-              {d.alertas.reposicion.items.map((a, i) => (
-                <Entrada
-                  as="li"
-                  indice={i}
-                  key={a.id}
-                  className="rounded-xl bg-fill p-3 flex flex-col gap-1.5"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-2 min-w-0">
-                      <AlertTriangle
-                        className={`w-4 h-4 shrink-0 ${a.severidad === 'CRITICA' ? 'text-crit' : 'text-warn'}`}
-                        aria-hidden
-                      />
-                      <b className="truncate">{a.producto.nombre}</b>
-                    </span>
-                    {puedeOperar && (
-                      <Link
-                        to={`/movimientos/nuevo?productoId=${a.producto.id}&tipo=INGRESO`}
-                        className="text-xs font-semibold text-brand-3 hover:underline whitespace-nowrap"
-                      >
-                        Ingresar
-                      </Link>
-                    )}
-                  </div>
-                  <span className="text-xs text-t2">
-                    {formatearCobertura(a.diasCobertura)} de stock · pedir {a.cantidadSugerida}
-                  </span>
-                  <Barra
-                    valor={a.diasCobertura}
-                    maximo={30}
-                    critico={3}
-                    alerta={10}
-                    etiqueta={`Días de cobertura de ${a.producto.nombre}`}
-                  />
-                </Entrada>
-              ))}
-              {d.alertas.reposicion.total > d.alertas.reposicion.items.length && (
-                <li className="text-xs text-t3 sm:col-span-2">
-                  {d.alertas.reposicion.total} productos por reponer en total
-                  {d.alertas.reposicion.criticas > 0
-                    ? `, ${d.alertas.reposicion.criticas} críticos`
-                    : ''}
-                  .
-                </li>
-              )}
-            </ul>
-          )}
-        </Entrada>
+        </article>
       </div>
     </section>
   );

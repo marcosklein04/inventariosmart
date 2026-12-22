@@ -89,13 +89,13 @@ export function ProductosPage() {
         <>
           <Link
             to={`/movimientos/nuevo?productoId=${p.id}&tipo=VENTA`}
-            className="text-xs font-semibold text-brand-3 hover:underline"
+            className="text-xs font-medium text-t2 hover:text-t1 hover:underline"
           >
             Vender
           </Link>
           <Link
             to={`/movimientos/nuevo?productoId=${p.id}&tipo=INGRESO`}
-            className="text-xs font-semibold text-brand-3 hover:underline"
+            className="text-xs font-medium text-t2 hover:text-t1 hover:underline"
           >
             Ingresar
           </Link>
@@ -103,7 +103,7 @@ export function ProductosPage() {
       )}
       <Link
         to={`/movimientos?productoId=${p.id}`}
-        className="text-xs font-semibold text-t2 hover:text-t1 hover:underline"
+        className="text-xs font-medium text-t2 hover:text-t1 hover:underline"
       >
         Historial
       </Link>
@@ -111,7 +111,7 @@ export function ProductosPage() {
         (p.activo ? (
           <button
             type="button"
-            className="text-xs font-semibold text-crit hover:underline"
+            className="text-xs font-medium text-t3 hover:text-crit hover:underline"
             disabled={baja.isPending}
             onClick={() => darDeBaja(p)}
           >
@@ -268,7 +268,7 @@ export function ProductosPage() {
                         </div>
                       </div>
                       <span
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${estado.clase}`}
+                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap ${estado.clase}`}
                       >
                         {estado.texto}
                       </span>
@@ -299,7 +299,7 @@ export function ProductosPage() {
 
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-sm min-w-[640px]">
-                <thead className="thead-fija text-xs uppercase tracking-wider text-t3">
+                <thead className="thead-fija text-xs text-t3">
                   <tr>
                     <th className="text-left px-5 py-3">Producto</th>
                     <th className="text-right px-3 py-3">Stock</th>
@@ -330,7 +330,7 @@ export function ProductosPage() {
                         <td className="px-3 py-3 text-right whitespace-nowrap">
                           <span className="font-semibold tabular-nums">{p.stockActual}</span>{' '}
                           <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${estado.clase}`}
+                            className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${estado.clase}`}
                           >
                             {estado.texto}
                           </span>

@@ -320,7 +320,7 @@ export function ProductoFormPage() {
           </div>
           <div className="card overflow-x-auto">
             <table className="w-full text-sm min-w-[520px]">
-              <thead className="text-xs uppercase tracking-wider text-t3 bg-fill">
+              <thead className="text-xs text-t3 bg-fill">
                 <tr>
                   <th className="text-left px-5 py-3">Vigente desde</th>
                   <th className="text-left px-3 py-3">Proveedor</th>
