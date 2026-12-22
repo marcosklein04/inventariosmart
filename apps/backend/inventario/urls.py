@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, register_converter
 
 from .alertas import views as alertas
 from .analisis import views as analisis
@@ -14,8 +14,10 @@ from .productos import views as productos
 from .proveedores import views as proveedores
 from .remarcacion import views as remarcacion
 from .reportes import views as reportes
-from .tiendanube import services as tienda_nube
-from .tiendanube import views as tiendanube
+from .tiendas import services as tiendas
+from .tiendas import views as tienda
+
+register_converter(tiendas.Plataforma, "plataforma")
 
 urlpatterns = [
     path("health", cuenta.Health.as_view()),
@@ -76,18 +78,23 @@ urlpatterns = [
     path("assistant/messages", asistente.Mensajes.as_view()),
     path("assistant/conversations", asistente.Conversaciones.as_view()),
     path("assistant/conversations/<str:id>", asistente.ConversacionDetalle.as_view()),
-    path("integrations/tiendanube", tiendanube.Integracion.as_view()),
-    path("integrations/tiendanube/connect", tiendanube.Conectar.as_view()),
-    path("integrations/tiendanube/callback", tiendanube.Volver.as_view()),
-    path("integrations/tiendanube/sync", tiendanube.Sincronizar.as_view()),
-    path("integrations/tiendanube/stock", tiendanube.ActivarStock.as_view()),
-    path("integrations/tiendanube/orders/<str:id>/register", tiendanube.RegistrarPedido.as_view()),
-    path("integrations/tiendanube/webhook", tiendanube.Aviso.as_view()),
+    path("integrations", tienda.Integraciones.as_view()),
+    path("integrations/<plataforma:plataforma>", tienda.Integracion.as_view()),
+    path("integrations/<plataforma:plataforma>/connect", tienda.Conectar.as_view()),
+    path("integrations/<plataforma:plataforma>/callback", tienda.Volver.as_view()),
+    path("integrations/<plataforma:plataforma>/sync", tienda.Sincronizar.as_view()),
+    path("integrations/<plataforma:plataforma>/stock", tienda.ActivarStock.as_view()),
+    path(
+        "integrations/<plataforma:plataforma>/orders/<str:id>/register",
+        tienda.RegistrarPedido.as_view(),
+    ),
+    path("integrations/tiendanube/webhook", tienda.Aviso.as_view()),
     path(
         "integrations/tiendanube/webhook/store-redact",
-        tiendanube.Aviso.as_view(hacer=tienda_nube.borrar_tienda),
+        tienda.Aviso.as_view(hacer=tiendas.borrar_tienda),
     ),
-    path("integrations/tiendanube/webhook/customers", tiendanube.AvisoCompradores.as_view()),
+    path("integrations/tiendanube/webhook/customers", tienda.AvisoCompradores.as_view()),
+    path("integrations/woocommerce/webhook/keys", tienda.ClavesWoo.as_view()),
     path("export/products", exportar.Productos.as_view()),
     path("export/movements", exportar.Movimientos.as_view()),
     path("export/profitability", exportar.Rentabilidad.as_view()),

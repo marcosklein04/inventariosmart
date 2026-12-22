@@ -6346,9 +6346,9 @@
         ]
       }
     },
-    "/api/v1/integrations/tiendanube": {
+    "/api/v1/integrations": {
       "get": {
-        "operationId": "TiendaNubeController_estado",
+        "operationId": "Tiendas_estados",
         "parameters": [],
         "responses": {
           "200": {
@@ -6356,7 +6356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                  "$ref": "#/components/schemas/TiendasDto"
                 }
               }
             }
@@ -6397,30 +6397,36 @@
             "bearer": []
           }
         ],
-        "summary": "Conexión, vínculos, diferencias de stock y pedidos para revisar",
+        "summary": "Cada plataforma (Tienda Nube, Mercado Libre, WooCommerce): conexión, vínculos, diferencias de stock y pedidos para revisar",
         "tags": [
-          "tienda-nube"
+          "tiendas"
         ]
-      },
+      }
+    },
+    "/api/v1/integrations/{plataforma}": {
       "delete": {
-        "operationId": "TiendaNubeController_desconectar",
-        "parameters": [],
+        "operationId": "Tiendas_desconectar",
+        "parameters": [
+          {
+            "name": "plataforma",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tiendanube",
+                "mercadolibre",
+                "woocommerce"
+              ]
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": ""
           },
           "401": {
             "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "Requiere PRO (PLAN_REQUERIDO)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6447,21 +6453,35 @@
         ],
         "summary": "Desconectar: borra la credencial y los vínculos, no las ventas",
         "tags": [
-          "tienda-nube"
+          "tiendas"
         ]
       }
     },
-    "/api/v1/integrations/tiendanube/connect": {
+    "/api/v1/integrations/{plataforma}/connect": {
       "post": {
-        "operationId": "TiendaNubeController_conectar",
-        "parameters": [],
+        "operationId": "Tiendas_conectar",
+        "parameters": [
+          {
+            "name": "plataforma",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tiendanube",
+                "mercadolibre",
+                "woocommerce"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TiendaNubeUrlDto"
+                  "$ref": "#/components/schemas/TiendaUrlDto"
                 }
               }
             }
@@ -6505,6 +6525,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "WooCommerce: la dirección no es una tienda pública",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6514,20 +6544,44 @@
         ],
         "summary": "Empezar la conexión: devuelve la página donde se autoriza",
         "tags": [
-          "tienda-nube"
-        ]
+          "tiendas"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TiendaConectarBodyDto"
+              }
+            }
+          }
+        }
       }
     },
-    "/api/v1/integrations/tiendanube/callback": {
+    "/api/v1/integrations/{plataforma}/callback": {
       "post": {
-        "operationId": "TiendaNubeController_volver",
-        "parameters": [],
+        "operationId": "Tiendas_volver",
+        "parameters": [
+          {
+            "name": "plataforma",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tiendanube",
+                "mercadolibre",
+                "woocommerce"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TiendaNubeVueltaBodyDto"
+                "$ref": "#/components/schemas/TiendaVueltaBodyDto"
               }
             }
           }
@@ -6538,7 +6592,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                  "$ref": "#/components/schemas/TiendasDto"
                 }
               }
             }
@@ -6609,23 +6663,37 @@
             "bearer": []
           }
         ],
-        "summary": "Terminar la conexión con lo que devolvió Tienda Nube",
+        "summary": "Terminar la conexión con lo que devolvió Tienda Nube o Mercado Libre",
         "tags": [
-          "tienda-nube"
+          "tiendas"
         ]
       }
     },
-    "/api/v1/integrations/tiendanube/sync": {
+    "/api/v1/integrations/{plataforma}/sync": {
       "post": {
-        "operationId": "TiendaNubeController_sincronizar",
-        "parameters": [],
+        "operationId": "Tiendas_sincronizar",
+        "parameters": [
+          {
+            "name": "plataforma",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tiendanube",
+                "mercadolibre",
+                "woocommerce"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                  "$ref": "#/components/schemas/TiendasDto"
                 }
               }
             }
@@ -6698,22 +6766,36 @@
         ],
         "summary": "Sincronizar ahora: vínculos, pedidos y stock",
         "tags": [
-          "tienda-nube"
+          "tiendas"
         ]
       }
     },
-    "/api/v1/integrations/tiendanube/stock": {
+    "/api/v1/integrations/{plataforma}/stock": {
       "post": {
         "description": "Desde acá el stock de InventarioSmart reemplaza al de la tienda.",
-        "operationId": "TiendaNubeController_activarStock",
-        "parameters": [],
+        "operationId": "Tiendas_activarStock",
+        "parameters": [
+          {
+            "name": "plataforma",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tiendanube",
+                "mercadolibre",
+                "woocommerce"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                  "$ref": "#/components/schemas/TiendasDto"
                 }
               }
             }
@@ -6786,14 +6868,27 @@
         ],
         "summary": "Empezar a enviar el stock",
         "tags": [
-          "tienda-nube"
+          "tiendas"
         ]
       }
     },
-    "/api/v1/integrations/tiendanube/orders/{id}/register": {
+    "/api/v1/integrations/{plataforma}/orders/{id}/register": {
       "post": {
-        "operationId": "TiendaNubeController_registrar",
+        "operationId": "Tiendas_registrar",
         "parameters": [
+          {
+            "name": "plataforma",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tiendanube",
+                "mercadolibre",
+                "woocommerce"
+              ]
+            }
+          },
           {
             "name": "id",
             "required": true,
@@ -6809,7 +6904,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TiendaNubeEstadoDto"
+                  "$ref": "#/components/schemas/TiendasDto"
                 }
               }
             }
@@ -6872,7 +6967,7 @@
         ],
         "summary": "Volver a intentar un pedido que quedó para revisar",
         "tags": [
-          "tienda-nube"
+          "tiendas"
         ]
       }
     }
@@ -7733,7 +7828,9 @@
             "type": "string",
             "enum": [
               "LOCAL",
-              "TIENDANUBE"
+              "TIENDANUBE",
+              "MERCADOLIBRE",
+              "WOOCOMMERCE"
             ],
             "description": "Por dónde entró: el local o la tienda online"
           },
@@ -13354,12 +13451,20 @@
           "creadoEn"
         ]
       },
-      "TiendaNubeEstadoDto": {
+      "TiendaEstadoDto": {
         "type": "object",
         "properties": {
+          "plataforma": {
+            "type": "string",
+            "enum": [
+              "tiendanube",
+              "mercadolibre",
+              "woocommerce"
+            ]
+          },
           "configurada": {
             "type": "boolean",
-            "description": "false: al servidor le faltan las claves de la app"
+            "description": "false: al servidor le faltan las claves de esa plataforma"
           },
           "tienda": {
             "nullable": true,
@@ -13406,6 +13511,7 @@
           }
         },
         "required": [
+          "plataforma",
           "configurada",
           "tienda",
           "vinculados",
@@ -13416,19 +13522,25 @@
           "porRevisar"
         ]
       },
-      "TiendaNubeUrlDto": {
+      "TiendasDto": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TiendaEstadoDto"
+        }
+      },
+      "TiendaUrlDto": {
         "type": "object",
         "properties": {
           "url": {
             "type": "string",
-            "description": "Página de Tienda Nube donde el dueño autoriza la app"
+            "description": "Página de la plataforma donde el dueño autoriza la conexión"
           }
         },
         "required": [
           "url"
         ]
       },
-      "TiendaNubeVueltaBodyDto": {
+      "TiendaVueltaBodyDto": {
         "type": "object",
         "properties": {
           "code": {
@@ -13444,6 +13556,17 @@
           "code",
           "state"
         ]
+      },
+      "TiendaConectarBodyDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true,
+            "description": "Sólo WooCommerce: la dirección de la tienda, con https://"
+          }
+        }
       }
     }
   }

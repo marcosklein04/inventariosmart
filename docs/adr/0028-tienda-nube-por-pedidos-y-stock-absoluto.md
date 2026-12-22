@@ -27,4 +27,16 @@ Un comercio que vende en el local y en Tienda Nube lleva dos stocks. Los avisos 
 - Entre una venta del local y la tienda pasan hasta 15 segundos: en la última unidad puede haber una sobreventa, que queda para revisar.
 - Las tareas corren en una sola instancia de la API. Con más de una se repite trabajo, sin duplicar ventas.
 - Las tiendas con varios depósitos registran ventas, pero no reciben stock.
-- Si cambia `TIENDANUBE_TOKEN_KEY`, hay que volver a conectar cada tienda.
+- Si cambia `TOKENS_KEY` (antes `TIENDANUBE_TOKEN_KEY`), hay que volver a conectar cada tienda.
+
+## Ampliación · 22/12/2026: Mercado Libre y WooCommerce
+
+El mismo camino sirve a las tres plataformas (`inventario/tiendas/`): los pedidos entran por `_aplicar` y el stock sale
+por `_desfases`. Cada plataforma es un módulo que lee sus pedidos y variantes con el vocabulario de Tienda Nube y fija el
+stock. Las tablas pasan a `tienda`, `tienda_variante` y `tienda_pedido`, con la plataforma en cada fila.
+
+- Mercado Libre y WooCommerce no mandan avisos: los pedidos se leen cada minuto.
+- Mercado Libre: el permiso dura 6 horas y se renueva solo, con la fila bloqueada porque el refresh sirve una vez. Las
+  publicaciones de Full cuentan como varios depósitos: su stock no se envía.
+- WooCommerce: el dueño autoriza unas claves desde su WordPress, que las manda a la API firmadas con el comercio. La
+  dirección tiene que ser HTTPS y pública, y se revisa antes de cada llamada.

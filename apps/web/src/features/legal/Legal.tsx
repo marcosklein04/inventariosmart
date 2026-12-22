@@ -116,9 +116,9 @@ export function Terminos() {
       <section>
         <h2>7. Integraciones</h2>
         <p>
-          Si conectás otros servicios, como Tienda Nube, también rigen sus condiciones. La
-          sincronización puede demorar unos minutos o fallar si ese servicio no responde: revisá el
-          stock antes de decisiones importantes.
+          Si conectás otros servicios, como Tienda Nube, Mercado Libre o WooCommerce, también rigen
+          sus condiciones. La sincronización puede demorar unos minutos o fallar si ese servicio no
+          responde: revisá el stock antes de decisiones importantes.
         </p>
       </section>
       <section>
@@ -192,8 +192,8 @@ export function Privacidad() {
             invitás.
           </li>
           <li>
-            <strong>Integraciones:</strong> si conectás Tienda Nube, el permiso de acceso (guardado
-            cifrado) y los pedidos que llegan de tu tienda.
+            <strong>Integraciones:</strong> si conectás una tienda online, el permiso de acceso
+            (guardado cifrado) y los pedidos que llegan de ella.
           </li>
           <li>
             <strong>Asistente:</strong> las preguntas que le hacés, en el plan Premium.
@@ -224,7 +224,7 @@ export function Privacidad() {
             Anthropic, sólo cuando usás el asistente: recibe tu pregunta y los datos del comercio
             que hacen falta para responderla.
           </li>
-          <li>Tienda Nube, sólo si conectás tu tienda.</li>
+          <li>Tienda Nube, Mercado Libre o tu tienda WooCommerce, sólo si los conectás.</li>
         </ul>
         <p>
           Algunos de ellos procesan datos fuera de la Argentina. Los elegimos porque aplican medidas

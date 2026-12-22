@@ -142,6 +142,8 @@ class RolMensaje(models.TextChoices):
 class CanalVenta(models.TextChoices):
     LOCAL = "LOCAL"
     TIENDANUBE = "TIENDANUBE"
+    MERCADOLIBRE = "MERCADOLIBRE"
+    WOOCOMMERCE = "WOOCOMMERCE"
 
 
 # Situación de un pedido de la tienda online. PENDIENTE: sin pagar, sólo reserva stock.
@@ -618,20 +620,23 @@ class CambioPlan(models.Model):
         db_table = "cambio_plan"
 
 
-class TiendaNube(models.Model):
-    """Tienda de Tienda Nube conectada al comercio (HU-20). El token va cifrado (AES-256-GCM)."""
+class Tienda(models.Model):
+    """Tienda online conectada al comercio (HU-20): una por plataforma. Las credenciales van
+    cifradas (AES-256-GCM)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    comercio = models.OneToOneField("Comercio", models.PROTECT, related_name="+")
+    comercio = models.ForeignKey("Comercio", models.PROTECT, related_name="+")
+    plataforma = EnumPg("canal_venta", CanalVenta)
     # Quién la conectó: figura como autor de las ventas online.
-    usuario = models.ForeignKey("Usuario", models.PROTECT, related_name="tiendas_nube")
-    store_id = models.CharField(max_length=32, unique=True)
+    usuario = models.ForeignKey("Usuario", models.PROTECT, related_name="tiendas")
+    # El id de la tienda en la plataforma (en WooCommerce, su dirección).
+    store_id = models.CharField(max_length=300)
     nombre = models.CharField(max_length=200)
     token_cifrado = models.TextField()
     # El dueño lo activa después de ver las diferencias: hasta ahí no se pisa el stock de la tienda.
     envia_stock = models.BooleanField(default=False)
     varios_depositos = models.BooleanField(default=False)
-    # Tienda Nube rechazó el token: hay que volver a conectar.
+    # La plataforma rechazó las credenciales: hay que volver a conectar.
     sin_acceso = models.BooleanField(default=False)
     solo_en_tienda = ArrayField(models.TextField(), default=list, blank=True)
     repetidos = ArrayField(models.TextField(), default=list, blank=True)
@@ -642,15 +647,20 @@ class TiendaNube(models.Model):
     todos = models.Manager()
 
     class Meta:
-        db_table = "tienda_nube"
+        db_table = "tienda"
+        constraints = [
+            models.UniqueConstraint(fields=["comercio", "plataforma"], name="tienda_comercio_plataforma_key"),
+            models.UniqueConstraint(fields=["plataforma", "store_id"], name="tienda_plataforma_store_id_key"),
+        ]
 
 
-class TiendaNubeVariante(models.Model):
-    """Vínculo entre un producto y su variante en la tienda, por SKU (RN-05)."""
+class TiendaVariante(models.Model):
+    """Vínculo entre un producto y su variante en una tienda, por SKU (RN-05)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     comercio = models.ForeignKey("Comercio", models.PROTECT, related_name="+")
-    producto = models.OneToOneField("Producto", models.PROTECT, related_name="variante_tienda")
+    tienda = models.ForeignKey("Tienda", models.CASCADE, related_name="variantes")
+    producto = models.ForeignKey("Producto", models.PROTECT, related_name="variantes_tienda")
     tienda_producto_id = models.CharField(max_length=32)
     variante_id = models.CharField(max_length=32)
     # Último stock leído o enviado; null es stock sin límite.
@@ -660,14 +670,19 @@ class TiendaNubeVariante(models.Model):
     todos = models.Manager()
 
     class Meta:
-        db_table = "tienda_nube_variante"
+        db_table = "tienda_variante"
+        constraints = [
+            models.UniqueConstraint(fields=["tienda", "producto"], name="tienda_variante_tienda_producto_key"),
+            models.UniqueConstraint(fields=["tienda", "variante_id"], name="tienda_variante_tienda_variante_key"),
+        ]
 
 
-class TiendaNubePedido(models.Model):
-    """Pedido de la tienda online, sin datos del comprador."""
+class TiendaPedido(models.Model):
+    """Pedido de una tienda online, sin datos del comprador. Queda aunque se desconecte la tienda."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     comercio = models.ForeignKey("Comercio", models.PROTECT, related_name="+")
+    plataforma = EnumPg("canal_venta", CanalVenta)
     order_id = models.CharField(max_length=32)
     numero = models.CharField(max_length=32)
     estado = EnumPg("estado_pedido_tienda", EstadoPedidoTienda, default=EstadoPedidoTienda.PENDIENTE)
@@ -684,4 +699,9 @@ class TiendaNubePedido(models.Model):
     todos = models.Manager()
 
     class Meta:
-        db_table = "tienda_nube_pedido"
+        db_table = "tienda_pedido"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["comercio", "plataforma", "order_id"], name="tienda_pedido_order_key"
+            ),
+        ]

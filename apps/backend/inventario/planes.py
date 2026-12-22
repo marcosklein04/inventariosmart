@@ -87,8 +87,8 @@ FUNCIONALIDADES = [
     ),
     (
         "tiendaNube",
-        "Tienda Nube",
-        "Las ventas online descuentan tu stock y la tienda se actualiza sola.",
+        "Tiendas online",
+        "Tienda Nube, Mercado Libre y WooCommerce: lo que vendés online descuenta tu stock.",
         "PRO",
     ),
     (

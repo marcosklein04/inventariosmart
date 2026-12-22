@@ -104,10 +104,11 @@ pnpm dev
   y sin ventas en el período, ordenados por capital parado = stock × costo vigente, con totales y el porcentaje sobre
   el stock valorizado). Se calcula al consultar por fecha de venta (RN-15, ADR 0021). `GET /dashboard` suma el bloque
   `stockParado` con el criterio de 90 días.
-  Rutas de HU-20 (plan PRO, sólo el dueño), en `/integrations/tiendanube`: `GET` (conexión, vínculos, diferencias de
-  stock y pedidos para revisar), `POST /connect`, `/callback`, `/sync`, `/stock` y `/orders/:id/register`, y `DELETE`
-  (sin exigir plan). Los pedidos pagados entran como ventas con canal `TIENDANUBE` y el stock se manda en valor
-  absoluto (ADR 0028). Sin `TIENDANUBE_APP_ID`, `TIENDANUBE_CLIENT_SECRET` y `TIENDANUBE_TOKEN_KEY` contesta 503.
+  Rutas de HU-20 (plan PRO, sólo el dueño): `GET /integrations` (por plataforma: conexión, vínculos, diferencias de
+  stock y pedidos para revisar) y, en `/integrations/{tiendanube|mercadolibre|woocommerce}`, `POST /connect`, `/callback`,
+  `/sync`, `/stock` y `/orders/:id/register`, y `DELETE` (sin exigir plan). Los pedidos pagados entran como ventas con
+  el canal de su plataforma y el stock se manda en valor absoluto (ADR 0028). Sin `TOKENS_KEY`, o sin los datos de la
+  aplicación de Tienda Nube o Mercado Libre, esa plataforma contesta 503.
   `POST /movements/sale` registra una venta de varios productos, entera o nada, y `POST /purchase-orders/:id/receive`
   lo que llegó de una orden.
   Rutas de HU-16 (plan PRO): `POST /purchase-orders/:id/confirm` acepta `{ canal? }` (`EMAIL` o `WHATSAPP`; sin
@@ -174,7 +175,7 @@ Los valores reales viven fuera del repositorio (carpeta de secretos del desarrol
 | -------------------------------------------------------- | --------------------------------------------------------------- |
 | `python manage.py runserver 3000`                        | API, con recarga automática (en `apps/backend`)                 |
 | `python manage.py test`                                  | Pruebas de la API, en una base que crea y borra                 |
-| `python manage.py alertas`, `reportes`, `indicadores`    | Tareas periódicas, una vez. `tiendanube` queda corriendo        |
+| `python manage.py alertas`, `reportes`, `indicadores`    | Tareas periódicas, una vez. `tiendas` queda corriendo           |
 | `pnpm dev`                                               | Web                                                             |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | Web y paquetes compartidos                                      |
 | `pnpm openapi`                                           | Regenera `packages/api-client` después de editar `openapi.json` |

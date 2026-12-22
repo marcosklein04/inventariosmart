@@ -17,8 +17,8 @@ from django.test import override_settings
 
 from inventario import tenant
 from inventario.errores import ErrorApi
-from inventario.models import TiendaNube, Usuario
-from inventario.tiendanube import services
+from inventario.models import Tienda, Usuario
+from inventario.tiendas import services, tiendanube
 
 from .base import Prueba, persona
 
@@ -58,7 +58,7 @@ class Simulador:
         productos = self.tiendas[id]["productos"]
         return next(v for p in productos for v in p["variants"] if v["id"] == variante)
 
-    def pedir(self, metodo, url, json=None, headers=None, timeout=None):
+    def pedir(self, metodo, url, json=None, headers=None, **_):
         if not headers["User-Agent"].startswith("InventarioSmart ("):
             self.sin_agente.append(url)
         # Copiado: lo que ya se respondió no cambia si después cambia la tienda.
@@ -127,6 +127,13 @@ class Simulador:
         return 200, corte, {"Link": '<http://x>; rel="next"'} if len(filas) > n * 2 else {}
 
 
+def de_tienda_nube(respuesta):
+    """Las rutas devuelven el estado de todas las plataformas."""
+    if isinstance(respuesta, list):
+        return next(e for e in respuesta if e["plataforma"] == "tiendanube")
+    return respuesta
+
+
 def _json(datos):
     return json.dumps(datos).encode()
 
@@ -154,7 +161,7 @@ class TiendaNubeRecorrido(Prueba):
             override_settings(
                 TIENDANUBE_APP_ID="123",
                 TIENDANUBE_CLIENT_SECRET=SECRETO,
-                TIENDANUBE_TOKEN_KEY="k" * 40,
+                TOKENS_KEY="k" * 40,
                 TIENDANUBE_API_URL="https://api.tienda.test/2026-11",
                 TIENDANUBE_APPS_URL="https://api.tienda.test/apps",
             )
@@ -184,11 +191,11 @@ class TiendaNubeRecorrido(Prueba):
     # --- Ayudas ---
 
     def estado(self, quien=None):
-        return self.get(RUTA, quien or self.ana).json()
+        return de_tienda_nube(self.get("/integrations", quien or self.ana).json())
 
     def hacer(self, ruta, quien=None, datos=None, **opciones):
         r = self.post(f"{RUTA}/{ruta}", quien or self.ana, datos or {}, **opciones)
-        return r.json()
+        return de_tienda_nube(r.json())
 
     def firma_de_vuelta(self, quien=None):
         return parse_qs(urlparse(self.hacer("connect", quien)["url"]).query)["state"][0]
@@ -258,7 +265,7 @@ class TiendaNubeRecorrido(Prueba):
         with tenant.como_sistema():
             u = Usuario.todos.get(email=self.ana.email)
         with tenant.en_nombre_de(tenant.Tenant(u.comercio_id, u.id, "DUENIO", "PRO")):
-            services.enviar_stock()
+            services.enviar_stock(tiendanube)
 
     def en_tienda(self, variante):
         return self.sim.variante("1001", variante)["stock"]
@@ -328,7 +335,7 @@ class TiendaNubeRecorrido(Prueba):
         self.avisar_pedido(viejo)
         self.assertEqual(self.stock(self.fa), 10)
         with tenant.como_sistema():
-            self.assertNotIn("tok-", TiendaNube.todos.get(store_id="1001").token_cifrado)
+            self.assertNotIn("tok-", Tienda.todos.get(store_id="1001").token_cifrado)
 
     def test_04_cp_20_1d_una_tienda_no_puede_ser_de_dos_comercios(self):
         self.conectar("1001", self.beto, espera=409)
@@ -518,5 +525,5 @@ class TiendaNubeRecorrido(Prueba):
         self.assertEqual(services.descifrar(cifrado, comercio), "token")
         with self.assertRaises(InvalidTag):
             services.descifrar(cifrado, uuid4())
-        with self.settings(TIENDANUBE_TOKEN_KEY="z" * 40), self.assertRaises(InvalidTag):
+        with self.settings(TOKENS_KEY="z" * 40), self.assertRaises(InvalidTag):
             services.descifrar(cifrado, comercio)

@@ -1221,25 +1221,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/integrations/tiendanube": {
+    "/api/v1/integrations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Conexión, vínculos, diferencias de stock y pedidos para revisar */
-        get: operations["TiendaNubeController_estado"];
+        /** Cada plataforma (Tienda Nube, Mercado Libre, WooCommerce): conexión, vínculos, diferencias de stock y pedidos para revisar */
+        get: operations["Tiendas_estados"];
         put?: never;
         post?: never;
-        /** Desconectar: borra la credencial y los vínculos, no las ventas */
-        delete: operations["TiendaNubeController_desconectar"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/integrations/tiendanube/connect": {
+    "/api/v1/integrations/{plataforma}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Desconectar: borra la credencial y los vínculos, no las ventas */
+        delete: operations["Tiendas_desconectar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/{plataforma}/connect": {
         parameters: {
             query?: never;
             header?: never;
@@ -1249,14 +1265,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Empezar la conexión: devuelve la página donde se autoriza */
-        post: operations["TiendaNubeController_conectar"];
+        post: operations["Tiendas_conectar"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/integrations/tiendanube/callback": {
+    "/api/v1/integrations/{plataforma}/callback": {
         parameters: {
             query?: never;
             header?: never;
@@ -1265,15 +1281,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Terminar la conexión con lo que devolvió Tienda Nube */
-        post: operations["TiendaNubeController_volver"];
+        /** Terminar la conexión con lo que devolvió Tienda Nube o Mercado Libre */
+        post: operations["Tiendas_volver"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/integrations/tiendanube/sync": {
+    "/api/v1/integrations/{plataforma}/sync": {
         parameters: {
             query?: never;
             header?: never;
@@ -1283,14 +1299,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Sincronizar ahora: vínculos, pedidos y stock */
-        post: operations["TiendaNubeController_sincronizar"];
+        post: operations["Tiendas_sincronizar"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/integrations/tiendanube/stock": {
+    "/api/v1/integrations/{plataforma}/stock": {
         parameters: {
             query?: never;
             header?: never;
@@ -1303,14 +1319,14 @@ export interface paths {
          * Empezar a enviar el stock
          * @description Desde acá el stock de InventarioSmart reemplaza al de la tienda.
          */
-        post: operations["TiendaNubeController_activarStock"];
+        post: operations["Tiendas_activarStock"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/integrations/tiendanube/orders/{id}/register": {
+    "/api/v1/integrations/{plataforma}/orders/{id}/register": {
         parameters: {
             query?: never;
             header?: never;
@@ -1320,7 +1336,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Volver a intentar un pedido que quedó para revisar */
-        post: operations["TiendaNubeController_registrar"];
+        post: operations["Tiendas_registrar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1652,7 +1668,7 @@ export interface components {
              * @description Por dónde entró: el local o la tienda online
              * @enum {string}
              */
-            canal: "LOCAL" | "TIENDANUBE";
+            canal: "LOCAL" | "TIENDANUBE" | "MERCADOLIBRE" | "WOOCOMMERCE";
             /** @enum {string|null} */
             motivo: "STOCK_INICIAL" | "COMPRA" | "DEVOLUCION" | "INVENTARIO" | "ROTURA" | "VENCIMIENTO" | "ROBO" | "USO_INTERNO" | "ANULACION" | "OTRO" | null;
             observacion: string | null;
@@ -3697,8 +3713,10 @@ export interface components {
             /** Format: date-time */
             creadoEn: string;
         };
-        TiendaNubeEstadoDto: {
-            /** @description false: al servidor le faltan las claves de la app */
+        TiendaEstadoDto: {
+            /** @enum {string} */
+            plataforma: "tiendanube" | "mercadolibre" | "woocommerce";
+            /** @description false: al servidor le faltan las claves de esa plataforma */
             configurada: boolean;
             tienda: components["schemas"]["TiendaConectadaDto"] | null;
             vinculados: number;
@@ -3712,13 +3730,18 @@ export interface components {
             diferencias: components["schemas"]["DiferenciaStockDto"][];
             porRevisar: components["schemas"]["PedidoTiendaDto"][];
         };
-        TiendaNubeUrlDto: {
-            /** @description Página de Tienda Nube donde el dueño autoriza la app */
+        TiendasDto: components["schemas"]["TiendaEstadoDto"][];
+        TiendaUrlDto: {
+            /** @description Página de la plataforma donde el dueño autoriza la conexión */
             url: string;
         };
-        TiendaNubeVueltaBodyDto: {
+        TiendaVueltaBodyDto: {
             code: string;
             state: string;
+        };
+        TiendaConectarBodyDto: {
+            /** @description Sólo WooCommerce: la dirección de la tienda, con https:// */
+            url?: string | null;
         };
     };
     responses: never;
@@ -8086,7 +8109,7 @@ export interface operations {
             };
         };
     };
-    TiendaNubeController_estado: {
+    Tiendas_estados: {
         parameters: {
             query?: never;
             header?: never;
@@ -8100,7 +8123,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                    "application/json": components["schemas"]["TiendasDto"];
                 };
             };
             401: {
@@ -8131,11 +8154,13 @@ export interface operations {
             };
         };
     };
-    TiendaNubeController_desconectar: {
+    Tiendas_desconectar: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                plataforma: "tiendanube" | "mercadolibre" | "woocommerce";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -8154,15 +8179,6 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description Requiere PRO (PLAN_REQUERIDO) */
-            402: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorDto"];
-                };
-            };
             /** @description Sólo DUENIO */
             403: {
                 headers: {
@@ -8174,21 +8190,36 @@ export interface operations {
             };
         };
     };
-    TiendaNubeController_conectar: {
+    Tiendas_conectar: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                plataforma: "tiendanube" | "mercadolibre" | "woocommerce";
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TiendaConectarBodyDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TiendaNubeUrlDto"];
+                    "application/json": components["schemas"]["TiendaUrlDto"];
+                };
+            };
+            /** @description WooCommerce: la dirección no es una tienda pública */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
             401: {
@@ -8227,16 +8258,18 @@ export interface operations {
             };
         };
     };
-    TiendaNubeController_volver: {
+    Tiendas_volver: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                plataforma: "tiendanube" | "mercadolibre" | "woocommerce";
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TiendaNubeVueltaBodyDto"];
+                "application/json": components["schemas"]["TiendaVueltaBodyDto"];
             };
         };
         responses: {
@@ -8245,7 +8278,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                    "application/json": components["schemas"]["TiendasDto"];
                 };
             };
             /** @description Autorización vencida o ajena */
@@ -8302,11 +8335,13 @@ export interface operations {
             };
         };
     };
-    TiendaNubeController_sincronizar: {
+    Tiendas_sincronizar: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                plataforma: "tiendanube" | "mercadolibre" | "woocommerce";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -8316,7 +8351,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                    "application/json": components["schemas"]["TiendasDto"];
                 };
             };
             401: {
@@ -8372,11 +8407,13 @@ export interface operations {
             };
         };
     };
-    TiendaNubeController_activarStock: {
+    Tiendas_activarStock: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                plataforma: "tiendanube" | "mercadolibre" | "woocommerce";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -8386,7 +8423,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                    "application/json": components["schemas"]["TiendasDto"];
                 };
             };
             401: {
@@ -8442,11 +8479,12 @@ export interface operations {
             };
         };
     };
-    TiendaNubeController_registrar: {
+    Tiendas_registrar: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                plataforma: "tiendanube" | "mercadolibre" | "woocommerce";
                 id: string;
             };
             cookie?: never;
@@ -8458,7 +8496,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TiendaNubeEstadoDto"];
+                    "application/json": components["schemas"]["TiendasDto"];
                 };
             };
             401: {

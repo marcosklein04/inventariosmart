@@ -58,7 +58,7 @@ sudo cp deploy/*.service /etc/systemd/system/
 sudo cp deploy/inventario.cron /etc/cron.d/inventario
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/inventario
 sudo ln -s /etc/nginx/sites-available/inventario /etc/nginx/sites-enabled/
-sudo systemctl daemon-reload && sudo systemctl enable inventario inventario-tiendanube
+sudo systemctl daemon-reload && sudo systemctl enable inventario inventario-tiendas
 sudo bash deploy/actualizar.sh
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx --no-redirect -d inventario.softstudio.com.ar
@@ -98,7 +98,16 @@ La primera publicación reconoce esa base, no toca los datos y le devuelve los p
 incompleta, a la base de Neon le faltan migraciones de la versión anterior: hay que aplicarlas ahí, con el código viejo
 (`git checkout 11ebef3`, `pnpm --filter @inventariosmart/api prisma:deploy`), y repetir el volcado.
 
-## Conectar Tienda Nube (opcional)
+## Tiendas online (opcional)
+
+Las tres comparten una clave que cifra los permisos guardados. En `apps/backend/.env` del servidor, completar
+`TOKENS_KEY` (`openssl rand -hex 32`) y correr `systemctl restart inventario`. Si se cambia, cada comercio tiene que
+volver a conectar sus tiendas.
+
+Probar cada una primero con una tienda o cuenta de prueba: conectar desde **Integraciones**, comprar, cancelar y vender
+en el local, y ver que los dos stocks coincidan después de cada paso.
+
+### Tienda Nube
 
 1. Crear una cuenta en el portal de socios de Tienda Nube y, ahí, una aplicación con los permisos **read_orders** y
    **write_products**. No pedir ninguno más.
@@ -111,14 +120,29 @@ incompleta, a la base de Neon le faltan migraciones de la versión anterior: hay
    | Webhook _customer redact_        | `https://inventario.softstudio.com.ar/api/v1/integrations/tiendanube/webhook/customers`    |
    | Webhook _customers data request_ | `https://inventario.softstudio.com.ar/api/v1/integrations/tiendanube/webhook/customers`    |
 
-3. En `apps/backend/.env` del servidor, completar `TIENDANUBE_APP_ID`, `TIENDANUBE_CLIENT_SECRET` y `TIENDANUBE_TOKEN_KEY`
-   (`openssl rand -hex 32`), y correr `systemctl restart inventario`.
-4. Probar primero con una tienda de demostración: conectar desde **Integraciones**, comprar, cancelar y vender en el
-   local, y ver que los dos stocks coincidan después de cada paso.
+3. En `apps/backend/.env`, completar `TIENDANUBE_APP_ID` y `TIENDANUBE_CLIENT_SECRET`, y reiniciar.
 
 La aplicación se puede usar sin publicarla en la tienda de aplicaciones de Tienda Nube. Si se rota el
 `client_secret`, hay que cambiarlo en `apps/backend/.env` en el mismo momento: hasta entonces los avisos se rechazan, y los
 pedidos entran con la sincronización de cada 10 minutos.
+
+### Mercado Libre
+
+1. En [developers.mercadolibre.com.ar](https://developers.mercadolibre.com.ar), con la cuenta de Mercado Libre, crear una
+   aplicación:
+   - **URI de redirect:** `https://inventario.softstudio.com.ar/configuracion/integraciones`, exacta.
+   - **Permisos:** lectura, escritura y acceso sin conexión (`offline_access`, para renovar el permiso solo).
+   - **Notificaciones:** no hacen falta; los pedidos se leen cada minuto.
+2. En `apps/backend/.env`, completar `MERCADOLIBRE_APP_ID` (el _App ID_) y `MERCADOLIBRE_CLIENT_SECRET` (la _Secret Key_), y
+   reiniciar.
+
+El stock no se envía a las publicaciones de Full ni a las que tienen stock en varios depósitos: Mercado Libre no lo permite.
+Las ventas de esas publicaciones se registran igual.
+
+### WooCommerce
+
+No hay que crear nada. Cada dueño escribe la dirección de su tienda en **Integraciones** y autoriza el acceso desde su
+WordPress. La tienda tiene que tener HTTPS y la API REST de WooCommerce activa.
 
 ## Actualizar
 
@@ -155,7 +179,7 @@ La API lee el plan en cada pedido: el cambio aplica sin reiniciar la API.
 Se cambian en `apps/backend/.env` y se reinicia con `systemctl restart inventario`.
 
 - **Clave de la base:** `ALTER ROLE app_api PASSWORD '…'` como `postgres`, y la misma en `DATABASE_URL`.
-- **`SECRET_KEY`:** se puede cambiar en cualquier momento; sólo invalida una conexión con Tienda Nube a medio hacer.
-- **`TIENDANUBE_TOKEN_KEY`:** si cambia, cada comercio tiene que volver a conectar su tienda.
+- **`SECRET_KEY`:** se puede cambiar en cualquier momento; sólo invalida una conexión con una tienda a medio hacer.
+- **`TOKENS_KEY`:** si cambia, cada comercio tiene que volver a conectar sus tiendas.
 - **Firebase:** la API sólo usa el identificador del proyecto, que es público. La cuenta de servicio de la versión anterior
   ya no hace falta: borrarla en Google Cloud IAM.

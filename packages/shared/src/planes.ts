@@ -113,8 +113,9 @@ export const FUNCIONALIDADES = [
   },
   {
     clave: 'tiendaNube',
-    nombre: 'Tienda Nube',
-    descripcion: 'Las ventas online descuentan tu stock y la tienda se actualiza sola.',
+    nombre: 'Tiendas online',
+    descripcion:
+      'Tienda Nube, Mercado Libre y WooCommerce: lo que vendés online descuenta tu stock.',
     planMinimo: 'PRO',
   },
   {

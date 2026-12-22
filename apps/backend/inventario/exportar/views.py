@@ -18,7 +18,12 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 TOPE = 10_000
 ESTADO = {"OK": ("OK", "ok"), "BAJO": ("Bajo", "warn"), "SIN_STOCK": ("Sin stock", "crit")}
 TIPO = {"VENTA": "Venta", "INGRESO": "Ingreso", "AJUSTE": "Ajuste"}
-CANAL = {"LOCAL": "Local", "TIENDANUBE": "Tienda Nube"}
+CANAL = {
+    "LOCAL": "Local",
+    "TIENDANUBE": "Tienda Nube",
+    "MERCADOLIBRE": "Mercado Libre",
+    "WOOCOMMERCE": "WooCommerce",
+}
 MOTIVO = {
     "STOCK_INICIAL": "Stock inicial",
     "COMPRA": "Compra a proveedor",

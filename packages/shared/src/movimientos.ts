@@ -17,13 +17,15 @@ export const ETIQUETA_TIPO: Record<TipoMovimiento, string> = {
 };
 
 /** Canal por el que entró (CP-10.11). */
-export const CANALES_VENTA = ['LOCAL', 'TIENDANUBE'] as const;
+export const CANALES_VENTA = ['LOCAL', 'TIENDANUBE', 'MERCADOLIBRE', 'WOOCOMMERCE'] as const;
 export const CanalVentaSchema = z.enum(CANALES_VENTA);
 export type CanalVenta = z.infer<typeof CanalVentaSchema>;
 
 export const ETIQUETA_CANAL_VENTA: Record<CanalVenta, string> = {
   LOCAL: 'Local',
   TIENDANUBE: 'Tienda Nube',
+  MERCADOLIBRE: 'Mercado Libre',
+  WOOCOMMERCE: 'WooCommerce',
 };
 
 /**

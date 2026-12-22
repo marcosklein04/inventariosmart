@@ -1,4 +1,4 @@
-import { NOMBRE_PLAN, planCumple } from '@inventariosmart/shared';
+import { ETIQUETA_PLATAFORMA, NOMBRE_PLAN, planCumple } from '@inventariosmart/shared';
 import { Activity, ArrowLeftRight, BellRing, Package } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -10,7 +10,7 @@ import { saludo } from '@/lib/inicio-formato';
 import { useMe } from '@/lib/me';
 import { RUTA_PLAN } from '@/lib/plan-formato';
 import { useProductos } from '@/lib/productos';
-import { RUTA_INTEGRACIONES, useTiendaNube } from '@/lib/tiendanube';
+import { RUTA_INTEGRACIONES, useTiendas } from '@/lib/tiendas';
 import { Aviso } from '@/ui/Aviso';
 
 /**
@@ -31,8 +31,9 @@ export function HomePage() {
   const vePanel = rol === 'DUENIO' || rol === 'CONTADOR';
   const conAlertas = vePanel && planCumple(me.data?.plan ?? 'FREE', 'PRO');
   const alertas = useResumenAlertas(conAlertas);
-  const tienda = useTiendaNube(conAlertas && rol === 'DUENIO').data;
-  const porRevisar = tienda?.porRevisar.length ?? 0;
+  const tiendas = useTiendas(conAlertas && rol === 'DUENIO').data ?? [];
+  const porRevisar = tiendas.reduce((n, t) => n + t.porRevisar.length, 0);
+  const cortada = tiendas.find((t) => t.tienda?.sinAcceso);
   // El EMPLEADO no ve el panel: su inicio resume el stock con dos consultas al listado.
   const bajos = useProductos({ estado: 'BAJO', activo: true }, 100, esEmpleado);
   const sinStock = useProductos({ estado: 'SIN_STOCK', activo: true }, 100, esEmpleado);
@@ -67,10 +68,10 @@ export function HomePage() {
         </div>
       </header>
 
-      {(porRevisar > 0 || tienda?.tienda?.sinAcceso) && (
+      {(porRevisar > 0 || cortada) && (
         <Aviso tono="warn">
-          {tienda?.tienda?.sinAcceso
-            ? 'Se cortó la conexión con tu Tienda Nube. '
+          {cortada
+            ? `Se cortó la conexión con ${ETIQUETA_PLATAFORMA[cortada.plataforma]}. `
             : `${porRevisar} ${porRevisar === 1 ? 'pedido online no se pudo registrar' : 'pedidos online no se pudieron registrar'}. `}
           <Link to={RUTA_INTEGRACIONES} className="font-semibold underline">
             Revisar

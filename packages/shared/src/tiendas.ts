@@ -1,8 +1,17 @@
 import { z } from 'zod';
 
 // ---------------------------------------------------------------------------
-// Integración con Tienda Nube — HU-20 (RF-21)
+// Tiendas online — HU-20 (RF-21): Tienda Nube, Mercado Libre y WooCommerce
 // ---------------------------------------------------------------------------
+
+export const PLATAFORMAS = ['tiendanube', 'mercadolibre', 'woocommerce'] as const;
+export const PlataformaSchema = z.enum(PLATAFORMAS);
+export type Plataforma = z.infer<typeof PlataformaSchema>;
+export const ETIQUETA_PLATAFORMA: Record<Plataforma, string> = {
+  tiendanube: 'Tienda Nube',
+  mercadolibre: 'Mercado Libre',
+  woocommerce: 'WooCommerce',
+};
 
 /** Línea de un pedido de la tienda. `precio` es el unitario ya con su parte del descuento. */
 export const LineaPedidoTiendaSchema = z.object({
@@ -34,8 +43,9 @@ export const DiferenciaStockSchema = z.object({
 });
 export type DiferenciaStock = z.infer<typeof DiferenciaStockSchema>;
 
-export const TiendaNubeEstadoSchema = z.object({
-  /** false: al servidor le faltan las claves de la app de Tienda Nube. */
+export const TiendaEstadoSchema = z.object({
+  plataforma: PlataformaSchema,
+  /** false: al servidor le faltan las claves de esa plataforma. */
   configurada: z.boolean(),
   tienda: z
     .object({
@@ -45,7 +55,7 @@ export const TiendaNubeEstadoSchema = z.object({
       enviaStock: z.boolean(),
       /** Con varios depósitos en la tienda no se envía stock. */
       variosDepositos: z.boolean(),
-      /** Tienda Nube rechazó la conexión: hay que conectar de nuevo. */
+      /** La plataforma rechazó la conexión: hay que conectar de nuevo. */
       sinAcceso: z.boolean(),
     })
     .nullable(),
@@ -57,11 +67,11 @@ export const TiendaNubeEstadoSchema = z.object({
   diferencias: z.array(DiferenciaStockSchema),
   porRevisar: z.array(PedidoTiendaSchema),
 });
-export type TiendaNubeEstado = z.infer<typeof TiendaNubeEstadoSchema>;
+export type TiendaEstado = z.infer<typeof TiendaEstadoSchema>;
 
-/** Vuelta de Tienda Nube después de autorizar la app. */
-export const TiendaNubeVueltaSchema = z.object({
+/** Vuelta de Tienda Nube o Mercado Libre después de autorizar. */
+export const TiendaVueltaSchema = z.object({
   code: z.string().trim().min(1, 'Falta el código de autorización.').max(500),
   state: z.string().trim().min(1, 'Falta el estado de la autorización.').max(500),
 });
-export type TiendaNubeVuelta = z.infer<typeof TiendaNubeVueltaSchema>;
+export type TiendaVuelta = z.infer<typeof TiendaVueltaSchema>;

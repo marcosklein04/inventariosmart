@@ -28,8 +28,9 @@ erDiagram
     usuario ||--o{ conversacion : "usuario"
     conversacion ||--o{ mensaje_asistente : "conversacion"
     usuario ||--o{ cambio_plan : "usuario"
-    usuario ||--o{ tienda_nube : "usuario"
-    producto ||--o| tienda_nube_variante : "producto"
+    usuario ||--o{ tienda : "usuario"
+    tienda ||--o{ tienda_variante : "tienda"
+    producto ||--o{ tienda_variante : "producto"
     comercio {
         uuid id PK
         varchar nombre
@@ -279,11 +280,12 @@ erDiagram
         plan plan_nuevo
         timestamptz creado_en
     }
-    tienda_nube {
+    tienda {
         uuid id PK
-        uuid comercio_id FK,UK
+        uuid comercio_id FK
+        canal_venta plataforma  "UK con comercio_id y con store_id"
         uuid usuario_id FK
-        varchar store_id UK
+        varchar store_id
         varchar nombre
         text token_cifrado
         bool envia_stock
@@ -294,17 +296,19 @@ erDiagram
         timestamptz conectada_en
         timestamptz sincronizada_hasta  "opcional"
     }
-    tienda_nube_variante {
+    tienda_variante {
         uuid id PK
         uuid comercio_id FK
-        uuid producto_id FK,UK
+        uuid tienda_id FK
+        uuid producto_id FK
         varchar tienda_producto_id
         varchar variante_id
         int stock_en_tienda  "opcional"
     }
-    tienda_nube_pedido {
+    tienda_pedido {
         uuid id PK
         uuid comercio_id FK
+        canal_venta plataforma
         varchar order_id
         varchar numero
         estado_pedido_tienda estado

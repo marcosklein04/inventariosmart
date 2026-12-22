@@ -2,7 +2,7 @@
 [Unit]
 Description=API de InventarioSmart
 After=network-online.target postgresql.service
-Wants=network-online.target inventario-tiendanube.service
+Wants=network-online.target inventario-tiendas.service
 
 [Service]
 User=devs

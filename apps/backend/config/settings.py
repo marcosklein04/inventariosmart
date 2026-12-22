@@ -93,16 +93,23 @@ ASISTENTE_LIMITE_DIARIO = env.int("ASISTENTE_LIMITE_DIARIO", 50)
 if ASISTENTE_LIMITE_DIARIO < 1:
     raise ImproperlyConfigured("ASISTENTE_LIMITE_DIARIO debe ser 1 o más")
 
-# Tienda Nube (HU-20). Sin las tres claves, la integración figura como no disponible.
+# Tiendas online (HU-20). Cifra las credenciales guardadas; sin ella no se ofrece ninguna. Si
+# cambia, las tiendas se tienen que volver a conectar.
+TOKENS_KEY = env.str("TOKENS_KEY", "").strip()
+if TOKENS_KEY and len(TOKENS_KEY) < 32:
+    raise ImproperlyConfigured("TOKENS_KEY debe tener al menos 32 caracteres")
+# Tienda Nube y Mercado Libre piden además los datos de la aplicación creada en cada una.
+# WooCommerce no: cada dueño autoriza unas claves desde su WordPress.
 TIENDANUBE_APP_ID = env.str("TIENDANUBE_APP_ID", "").strip()
 TIENDANUBE_CLIENT_SECRET = env.str("TIENDANUBE_CLIENT_SECRET", "").strip()
-# Cifra los tokens guardados. Si cambia, las tiendas se tienen que volver a conectar.
-TIENDANUBE_TOKEN_KEY = env.str("TIENDANUBE_TOKEN_KEY", "").strip()
-if TIENDANUBE_TOKEN_KEY and len(TIENDANUBE_TOKEN_KEY) < 32:
-    raise ImproperlyConfigured("TIENDANUBE_TOKEN_KEY debe tener al menos 32 caracteres")
 TIENDANUBE_API_URL = env.str("TIENDANUBE_API_URL", "https://api.tiendanube.com/2026-11")
 TIENDANUBE_APPS_URL = env.str("TIENDANUBE_APPS_URL", "https://www.tiendanube.com/apps")
-# Dirección pública de la API, para los avisos de Tienda Nube. Sin definir, la de la web.
+MERCADOLIBRE_APP_ID = env.str("MERCADOLIBRE_APP_ID", "").strip()
+MERCADOLIBRE_CLIENT_SECRET = env.str("MERCADOLIBRE_CLIENT_SECRET", "").strip()
+MERCADOLIBRE_API_URL = env.str("MERCADOLIBRE_API_URL", "https://api.mercadolibre.com")
+MERCADOLIBRE_AUTH_URL = env.str("MERCADOLIBRE_AUTH_URL", "https://auth.mercadolibre.com.ar")
+# Dirección pública de la API, para los avisos de Tienda Nube y las claves de WooCommerce. Sin
+# definir, la de la web.
 API_URL = env.str("API_URL", "") or WEB_URL
 
 

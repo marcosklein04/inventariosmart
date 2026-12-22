@@ -27,7 +27,7 @@ RUTA = {
     "remarcacion": "/repricing/batches",
     "comparador": "/supplier-comparison",
     "asistente": "/assistant/conversations",
-    "tiendaNube": "/integrations/tiendanube",
+    "tiendaNube": "/integrations",
 }
 RESPUESTA_MODELO = {
     "model": "modelo-de-prueba",

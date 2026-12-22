@@ -1,0 +1,22 @@
+# /etc/systemd/system/inventario-tiendas.service. Tiendas online: stock cada 15 segundos; pedidos
+# cada minuto en Mercado Libre y WooCommerce, y cada 10 en Tienda Nube (llegan por aviso). Sin
+# TOKENS_KEY no hace nada.
+[Unit]
+Description=Sincronización de InventarioSmart con las tiendas online
+After=network-online.target postgresql.service
+Wants=network-online.target
+# Se reinicia y se detiene junto con la API.
+PartOf=inventario.service
+
+[Service]
+User=devs
+WorkingDirectory=/srv/inventario/apps/backend
+ExecStart=/srv/inventario/.venv/bin/python manage.py tiendas
+Restart=always
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
