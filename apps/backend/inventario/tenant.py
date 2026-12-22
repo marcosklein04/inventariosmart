@@ -23,6 +23,14 @@ def actual() -> Tenant | None:
     return _actual.get()
 
 
+# Sólo el admin de Django (admin.py): sin comercio, `objects` no filtra en vez de fallar.
+_admin: ContextVar[bool] = ContextVar("admin", default=False)
+
+
+def en_admin() -> bool:
+    return _admin.get() and _actual.get() is None
+
+
 def requerido() -> Tenant:
     tenant = _actual.get()
     if tenant is None:

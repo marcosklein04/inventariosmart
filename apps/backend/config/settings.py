@@ -22,9 +22,23 @@ def lista(nombre, predeterminada):
 
 ALLOWED_HOSTS = lista("ALLOWED_HOSTS", "localhost,127.0.0.1")
 
-INSTALLED_APPS = ["django.contrib.postgres", "rest_framework", "inventario"]
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.postgres",
+    "rest_framework",
+    "inventario",
+]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "inventario.middleware.CorsMiddleware",
     "inventario.middleware.TenantMiddleware",
@@ -63,8 +77,27 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Una remarcación o una importación de 5.000 productos entra en 2 MB.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 
-# Sólo para los correos.
-TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
+# Para los correos y el admin.
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ]
+        },
+    }
+]
+
+# Admin de Django. Va bajo /api/ porque nginx ya le pasa esa ruta a la API. ADMIN_URL cambia la
+# dirección: una difícil de adivinar le ahorra intentos de ingreso.
+ADMIN_URL = env.str("ADMIN_URL", "admin").strip("/")
+STATIC_URL = "/api/estaticos/"
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["inventario.formato.Json"],
@@ -84,6 +117,7 @@ LOGGING = {
 
 CORS_ORIGINS = lista("CORS_ORIGINS", "http://localhost:5173")
 WEB_URL = env.str("WEB_URL", "http://localhost:5173")
+CSRF_TRUSTED_ORIGINS = [WEB_URL]
 
 # Correo: sin EMAIL_URL, los envíos sólo se escriben en la consola.
 CORREO_CONFIGURADO = bool(env.str("EMAIL_URL", ""))
