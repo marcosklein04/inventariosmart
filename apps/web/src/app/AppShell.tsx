@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { NOMBRE_ROL, useMe } from '@/lib/me';
 import { accesosInferiores, seccionesDeNavegacion } from '@/lib/navegacion';
 import { useTema } from '@/lib/tema';
+import { pasosDelTutorial } from '@/lib/tutorial';
 import { Confirmar } from '@/ui/Confirmar';
 import { BarraInferior } from './BarraInferior';
 import { BarraLateral, type DatosNav } from './BarraLateral';
@@ -66,6 +67,7 @@ export function AppShell() {
 
   const secciones = useMemo(() => seccionesDeNavegacion({ rol, plan }), [rol, plan]);
   const accesos = useMemo(() => accesosInferiores({ rol, plan }), [rol, plan]);
+  const tutorial = useMemo(() => pasosDelTutorial({ rol, plan }), [rol, plan]);
   const datos: DatosNav = {
     secciones,
     alertas,
@@ -95,6 +97,7 @@ export function AppShell() {
           alertas={alertas}
           conAlertas={conAlertas}
           puedeRegistrar={rol === 'DUENIO' || rol === 'EMPLEADO'}
+          tutorial={tutorial}
         />
         <main
           id="contenido"

@@ -20,7 +20,6 @@ const ESPERADO: Record<Rol, Record<'FREE' | 'PRO', string[]>> = {
       'Usuarios',
       'Comercio',
       'Plan',
-      'Tutorial',
     ],
     PRO: [
       'Inicio',
@@ -41,11 +40,10 @@ const ESPERADO: Record<Rol, Record<'FREE' | 'PRO', string[]>> = {
       'Comercio',
       'Integraciones',
       'Plan',
-      'Tutorial',
     ],
   },
   CONTADOR: {
-    FREE: ['Inicio', 'Movimientos', 'Rentabilidad', 'Gastos', 'Alertas', 'Plan', 'Tutorial'],
+    FREE: ['Inicio', 'Movimientos', 'Rentabilidad', 'Gastos', 'Alertas', 'Plan'],
     PRO: [
       'Inicio',
       'Movimientos',
@@ -59,12 +57,11 @@ const ESPERADO: Record<Rol, Record<'FREE' | 'PRO', string[]>> = {
       'Órdenes',
       'Remarcaciones',
       'Plan',
-      'Tutorial',
     ],
   },
   EMPLEADO: {
-    FREE: ['Inicio', 'Movimientos', 'Inventario', 'Plan', 'Tutorial'],
-    PRO: ['Inicio', 'Movimientos', 'Inventario', 'Plan', 'Tutorial'],
+    FREE: ['Inicio', 'Movimientos', 'Inventario', 'Plan'],
+    PRO: ['Inicio', 'Movimientos', 'Inventario', 'Plan'],
   },
 };
 

@@ -1,23 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { pasosDelTutorial } from './tutorial';
 
-describe('tutorial', () => {
-  it('cada rol ve sólo lo suyo y lo que pide otro plan queda bloqueado', () => {
-    const duenio = pasosDelTutorial({ rol: 'DUENIO', plan: 'FREE' });
-    const empleado = pasosDelTutorial({ rol: 'EMPLEADO', plan: 'PREMIUM' });
-    const contador = pasosDelTutorial({ rol: 'CONTADOR', plan: 'PRO' });
+const titulos = (...a: Parameters<typeof pasosDelTutorial>) =>
+  pasosDelTutorial(...a).map((p) => p.titulo);
 
-    expect(duenio.find((p) => p.titulo.includes('asistente'))?.bloqueado).toBe(true);
-    expect(duenio.find((p) => p.titulo.includes('productos'))?.bloqueado).toBe(false);
-    // El empleado no ve gastos ni costos, ni botones a pantallas que no puede abrir.
-    expect(empleado.map((p) => p.titulo)).toEqual([
-      'Cargá tus productos',
-      'Registrá cada venta y cada compra',
+describe('tutorial', () => {
+  it('cada rol recorre sólo lo que tiene en el menú', () => {
+    expect(titulos({ rol: 'EMPLEADO', plan: 'PREMIUM' })).toEqual([
+      'Te mostramos cómo funciona',
+      'Movimientos',
+      'Inventario',
     ]);
-    expect(empleado[0]!.acciones.map((a) => a.to)).toEqual(['/productos']);
-    expect(contador.some((p) => p.titulo.includes('equipo'))).toBe(false);
-    expect(contador.find((p) => p.titulo.includes('Anotá'))!.acciones.map((a) => a.to)).toEqual([
-      '/gastos',
-    ]);
+    const free = titulos({ rol: 'DUENIO', plan: 'FREE' });
+    expect(free).toContain('Gastos');
+    expect(free).not.toContain('Alertas');
+    expect(free).not.toContain('Asistente');
+    expect(titulos({ rol: 'DUENIO', plan: 'PREMIUM' })).toContain('Asistente');
+    expect(titulos({ rol: 'CONTADOR', plan: 'PRO' })).not.toContain('Usuarios');
   });
 });

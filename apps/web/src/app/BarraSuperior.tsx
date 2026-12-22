@@ -1,5 +1,8 @@
-import { Bell, Plus } from 'lucide-react';
+import { Bell, GraduationCap, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { NavLink } from 'react-router';
+import { Recorrido } from '@/features/tutorial/Recorrido';
+import type { PasoTutorial } from '@/lib/tutorial';
 import { Logo } from '@/ui/Logo';
 import type { Alertas } from './ContenidoNav';
 
@@ -11,11 +14,14 @@ export function BarraSuperior({
   alertas,
   conAlertas,
   puedeRegistrar,
+  tutorial,
 }: {
   alertas: Alertas;
   conAlertas: boolean;
   puedeRegistrar: boolean;
+  tutorial: PasoTutorial[];
 }) {
+  const [recorrido, setRecorrido] = useState(false);
   const n = alertas.activas;
   const nombreCampana = n > 0 ? `Alertas, ${n} ${n === 1 ? 'activa' : 'activas'}` : 'Alertas';
   return (
@@ -25,6 +31,16 @@ export function BarraSuperior({
           <Logo conTexto={false} />
         </NavLink>
         <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setRecorrido(true)}
+            className="btn btn-texto !min-h-0 h-10 !px-2.5 !text-t2 hover:!text-t1"
+            aria-label="Ver el tutorial"
+          >
+            <GraduationCap className="w-[18px] h-[18px]" aria-hidden />
+            <span className="hidden sm:inline">Tutorial</span>
+          </button>
+          {recorrido && <Recorrido pasos={tutorial} onCerrar={() => setRecorrido(false)} />}
           {conAlertas && (
             <NavLink
               to="/alertas"
