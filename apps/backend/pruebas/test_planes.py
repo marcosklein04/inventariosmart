@@ -4,7 +4,9 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from unittest import mock
 
-from inventario import tenant
+from django.test import override_settings
+
+from inventario import pagos, tenant
 from inventario.models import CambioPlan, Producto
 from inventario.planes import FUNCIONALIDADES
 
@@ -37,6 +39,7 @@ RESPUESTA_MODELO = {
 }
 
 
+@override_settings(MERCADOPAGO_ACCESS_TOKEN="TEST-token")
 class Planes(Prueba):
     @classmethod
     def preparar(cls):
@@ -51,7 +54,17 @@ class Planes(Prueba):
         return self.get("/plan", quien or self.a, espera=200).json()
 
     def cambiar(self, a, quien=None, espera=200):
-        return self.post("/plan/change", quien or self.a, {"plan": a}, espera=espera).json()
+        """Los planes pagos se suben pagando: acá, el aviso de Mercado Pago simulado (test_pagos)."""
+        quien = quien or self.a
+        if a in ("PRO", "PREMIUM") and espera == 200:
+            me = self.get("/me", quien).json()
+            ref = f"{me['comercio']['id']}:{a}:{me['usuario']['id']}"
+            respuesta = mock.Mock(status_code=200, json=lambda: {})
+            with mock.patch("inventario.pagos.requests.request", return_value=respuesta):
+                pagos.aplicar({"id": f"sus-{a}-{ref}"[:64], "status": "authorized", "external_reference": ref})
+            return self.plan(quien)
+        with mock.patch("inventario.pagos.requests.request", return_value=mock.Mock(status_code=200, json=lambda: {})):
+            return self.post("/plan/change", quien, {"plan": a}, espera=espera).json()
 
     def historial(self, consulta="", quien=None, espera=200):
         return self.get(f"/plan/history{consulta}", quien or self.b, espera=espera).json()
@@ -175,15 +188,17 @@ class Planes(Prueba):
 
     def test_06_cp_14_5d_pedidos_invalidos_y_permisos_el_plan_no_cambia(self):
         antes = self.cambios_de("a")
-        mismo = self.cambiar("PRO", espera=409)
+        mismo = self.post("/plan/checkout", self.a, {"plan": "PRO"}, espera=409).json()
         self.assertIncluye(
             mismo,
             {
                 "code": "CONFLICTO",
-                "message": "Tu comercio ya está en el plan Pro.",
+                "message": "Ya pagás el plan Pro.",
                 "details": {"motivo": "MISMO_PLAN", "excesos": []},
             },
         )
+        gratis = self.cambiar("PREMIUM", espera=409)
+        self.assertEqual(gratis["details"]["motivo"], "REQUIERE_PAGO")
         for invalido in ["GOLD", "pro", "", None]:
             r = self.cambiar(invalido, espera=400)
             self.assertEqual(r["code"], "VALIDACION")

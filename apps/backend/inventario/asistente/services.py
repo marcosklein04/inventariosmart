@@ -61,6 +61,14 @@ def _verificar_limite(momento):
             f"Llegaste al límite de {limite} consultas por día al asistente. Se renueva mañana.",
             {"limite": limite, "renuevaEn": iso(hoy + tiempo.DIA)},
         )
+    mes = hoy.replace(day=1)
+    limite = settings.ASISTENTE_LIMITE_MENSUAL
+    if MensajeAsistente.objects.filter(rol="USUARIO", creado_en__gte=mes).count() >= limite:
+        siguiente = (mes + tiempo.DIA * 32).replace(day=1)
+        raise errores.limite_alcanzado(
+            f"Llegaste al límite de {limite} consultas por mes al asistente. Se renueva el 1.",
+            {"limite": limite, "renuevaEn": iso(siguiente)},
+        )
     # Entre todos los comercios: crear uno es gratis y la clave de IA es una sola.
     with tenant.como_sistema():
         usadas = MensajeAsistente.todos.filter(rol="USUARIO", creado_en__gte=hoy).count()

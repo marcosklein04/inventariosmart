@@ -23,6 +23,11 @@ export function planCumple(planActual: Plan, planMinimo: Plan): boolean {
 
 export const NOMBRE_PLAN: Record<Plan, string> = { FREE: 'Free', PRO: 'Pro', PREMIUM: 'Premium' };
 
+/** Pesos por mes, IVA incluido. El servidor tiene los mismos en `inventario/planes.py`. */
+export const PRECIO_PLAN: Record<Plan, number> = { FREE: 0, PRO: 25000, PREMIUM: 49000 };
+/** Días gratis antes del primer cobro. */
+export const PRUEBA_DIAS = 14;
+
 // --- Catálogo de funcionalidades ---------------------------------------------------------
 
 export interface Funcionalidad {
@@ -230,6 +235,13 @@ export const PlanDetalleSchema = z.object({
   }),
   uso: UsoPlanSchema,
   funcionalidades: z.array(FuncionalidadPlanSchema),
+  precios: z.object({ PRO: z.number().int(), PREMIUM: z.number().int() }),
+  /** 0 si ya tuvo un plan pago: la prueba es una sola vez. */
+  pruebaDias: z.number().int(),
+  pagosDisponibles: z.boolean(),
+  suscripcionActiva: z.boolean(),
+  /** Canceló: el plan sigue hasta esta fecha y después pasa a FREE. */
+  vence: z.string().nullable(),
 });
 export type PlanDetalle = z.infer<typeof PlanDetalleSchema>;
 

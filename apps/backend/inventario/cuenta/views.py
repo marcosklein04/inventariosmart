@@ -4,7 +4,7 @@ from django.db import IntegrityError, connection, transaction
 from django.utils.decorators import method_decorator
 from rest_framework.response import Response
 
-from .. import errores, planes, tenant
+from .. import errores, pagos, planes, tenant
 from ..api import Vista, VistaPublica, iso, permite, sin_ceros
 from ..campos import ahora
 from ..cursor import por_fecha
@@ -162,24 +162,60 @@ def _uso():
     }
 
 
-def _detalle(plan, uso):
+def _detalle(comercio, uso):
+    plan = comercio.plan
     return {
         "plan": plan,
         "limites": planes.LIMITES[plan],
         "uso": uso,
         "funcionalidades": planes.funcionalidades_de(plan),
+        "precios": planes.PRECIOS,
+        "pruebaDias": planes.PRUEBA_DIAS if pagos.con_prueba(comercio) else 0,
+        "pagosDisponibles": pagos.disponible(),
+        "suscripcionActiva": bool(comercio.suscripcion_id),
+        # Canceló: el plan sigue hasta acá y después pasa a FREE.
+        "vence": iso(comercio.plan_vence) if comercio.plan_vence else None,
     }
 
 
 class MiPlan(Vista):
     def get(self, request):
-        return Response(_detalle(request.user.comercio.plan, _uso()))
+        return Response(_detalle(request.user.comercio, _uso()))
+
+
+class PagarPlan(Vista):
+    """Lleva al dueño a Mercado Pago a suscribirse; el plan cambia cuando llega el aviso."""
+
+    @permite("DUENIO")
+    def post(self, request):
+        nuevo = self.cuerpo(s.PagoPlanSerializer)["plan"]
+        if not pagos.disponible():
+            raise errores.servicio_no_disponible("Los pagos todavía no están habilitados.")
+        comercio = request.user.comercio
+        if comercio.plan == nuevo and comercio.suscripcion_id:
+            raise errores.conflicto(
+                f"Ya pagás el plan {planes.NOMBRE[nuevo]}.", {"motivo": "MISMO_PLAN", "excesos": []}
+            )
+        return Response({"url": pagos.crear(comercio, nuevo, request.user)})
+
+
+class AvisoPago(VistaPublica):
+    """Avisos de Mercado Pago sobre las suscripciones."""
+
+    def post(self, request):
+        pagos.recibir_aviso(request.query_params, request.headers, request.data)
+        return Response()
 
 
 class CambiarPlan(Vista):
     @permite("DUENIO")
     def post(self, request):
         nuevo = self.cuerpo(s.CambioPlanSerializer)["plan"]
+        if nuevo != "FREE":
+            raise errores.conflicto(
+                f"El plan {planes.NOMBRE[nuevo]} se paga con Mercado Pago.",
+                {"motivo": "REQUIERE_PAGO", "excesos": []},
+            )
         quien = tenant.requerido()
         # El mismo bloqueo que usan las altas de productos: no entra uno entre el conteo y el cambio.
         comercio = Comercio.objects.select_for_update().get(id=quien.comercio_id)
@@ -188,6 +224,14 @@ class CambiarPlan(Vista):
         if rechazo:
             mensaje, motivo, excesos = rechazo
             raise errores.conflicto(mensaje, {"motivo": motivo, "excesos": excesos})
+        if comercio.suscripcion_id:
+            # Deja de cobrarse; lo ya pagado se usa hasta el fin del período.
+            comercio.plan_vence = pagos.cancelar(comercio.suscripcion_id)
+            comercio.suscripcion_id = None
+            comercio.save(update_fields=["suscripcion_id", "plan_vence"])
+            if comercio.plan_vence > ahora():
+                return Response(_detalle(comercio, uso))
+            comercio.plan_vence = None
         CambioPlan.objects.create(
             comercio=comercio,
             usuario_id=quien.usuario_id,
@@ -195,8 +239,8 @@ class CambiarPlan(Vista):
             plan_nuevo=nuevo,
         )
         comercio.plan = nuevo
-        comercio.save(update_fields=["plan"])
-        return Response(_detalle(nuevo, uso))
+        comercio.save(update_fields=["plan", "plan_vence"])
+        return Response(_detalle(comercio, uso))
 
 
 class HistorialPlan(Vista):

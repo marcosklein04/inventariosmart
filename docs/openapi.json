@@ -6198,7 +6198,7 @@
     },
     "/api/v1/plan/change": {
       "post": {
-        "description": "Rige desde el pedido siguiente, sin cerrar sesión, y no tiene cobro. Bajar de plan no borra datos. Para bajar a FREE el comercio tiene que entrar en sus límites de productos y usuarios activos.",
+        "description": "Sólo para bajar a FREE: los planes pagos se contratan con `POST /plan/checkout`. Si hay una suscripción, se cancela en Mercado Pago y el plan sigue hasta el fin del período pagado (`vence`). Bajar de plan no borra datos. Para bajar a FREE el comercio tiene que entrar en sus límites de productos y usuarios activos.",
         "operationId": "PlansController_cambiar",
         "parameters": [],
         "requestBody": {
@@ -6253,7 +6253,7 @@
             }
           },
           "409": {
-            "description": "`details.motivo`: `MISMO_PLAN` o `SUPERA_LIMITES`, con `details.excesos` (recurso, cantidad y límite)",
+            "description": "`details.motivo`: `MISMO_PLAN`, `SUPERA_LIMITES` (con `details.excesos`: recurso, cantidad y límite) o `REQUIERE_PAGO`",
             "content": {
               "application/json": {
                 "schema": {
@@ -6486,6 +6486,16 @@
               }
             }
           },
+          "400": {
+            "description": "WooCommerce: la dirección no es una tienda pública o las claves no sirven",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "",
             "content": {
@@ -6518,16 +6528,6 @@
           },
           "503": {
             "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "WooCommerce: la dirección no es una tienda pública o las claves no sirven",
             "content": {
               "application/json": {
                 "schema": {
@@ -6968,6 +6968,94 @@
         "summary": "Volver a intentar un pedido que quedó para revisar",
         "tags": [
           "tiendas"
+        ]
+      }
+    },
+    "/api/v1/plan/checkout": {
+      "post": {
+        "summary": "Suscribirse a un plan pago con Mercado Pago",
+        "description": "Devuelve la dirección de Mercado Pago donde el dueño se suscribe. El plan cambia cuando Mercado Pago avisa que la suscripción quedó autorizada.",
+        "operationId": "PlansController_pagar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagoPlanBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagoPlanDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sólo el dueño cambia el plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`details.motivo`: `MISMO_PLAN`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Mercado Pago no está configurado o no responde",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "plan"
         ]
       }
     }
@@ -13214,13 +13302,51 @@
             "items": {
               "$ref": "#/components/schemas/FuncionalidadPlanDto"
             }
+          },
+          "precios": {
+            "type": "object",
+            "description": "Pesos por mes, IVA incluido.",
+            "properties": {
+              "PRO": {
+                "type": "integer"
+              },
+              "PREMIUM": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "PRO",
+              "PREMIUM"
+            ]
+          },
+          "pruebaDias": {
+            "type": "integer",
+            "description": "Días gratis antes del primer cobro; 0 si ya tuvo un plan pago."
+          },
+          "pagosDisponibles": {
+            "type": "boolean",
+            "description": "false si el servidor no tiene Mercado Pago configurado."
+          },
+          "suscripcionActiva": {
+            "type": "boolean"
+          },
+          "vence": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Canceló la suscripción: el plan sigue hasta esta fecha y después pasa a FREE."
           }
         },
         "required": [
           "plan",
           "limites",
           "uso",
-          "funcionalidades"
+          "funcionalidades",
+          "precios",
+          "pruebaDias",
+          "pagosDisponibles",
+          "suscripcionActiva",
+          "vence"
         ]
       },
       "CambioPlanBodyDto": {
@@ -13579,6 +13705,33 @@
             "description": "Sólo WooCommerce: la clave secreta del cliente (cs_…)"
           }
         }
+      },
+      "PagoPlanBodyDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "PRO",
+              "PREMIUM"
+            ]
+          }
+        },
+        "required": [
+          "plan"
+        ]
+      },
+      "PagoPlanDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Dirección de Mercado Pago donde el dueño se suscribe."
+          }
+        },
+        "required": [
+          "url"
+        ]
       }
     }
   }

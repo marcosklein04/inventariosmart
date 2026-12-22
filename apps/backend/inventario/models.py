@@ -171,6 +171,10 @@ class Comercio(models.Model):
     # Reporte semanal (HU-09): activo y correos extra además de los dueños.
     reportes_activos = models.BooleanField(default=True)
     reportes_destinatarios = ArrayField(models.TextField(), default=list, blank=True)
+    # Suscripción de Mercado Pago que paga el plan (pagos.py). Al cancelarla, el plan sigue hasta
+    # `plan_vence` y después pasa a FREE.
+    suscripcion_id = models.CharField(max_length=64, null=True, blank=True)
+    plan_vence = models.DateTimeField(null=True, blank=True)
     creado_en = models.DateTimeField(default=ahora)
 
     class Meta:

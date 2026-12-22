@@ -1,20 +1,22 @@
 import { NOMBRE_PLAN, type Plan } from '@inventariosmart/shared';
 import { BadgeCheck, Check } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { formatearCalculo } from '@/lib/alertas';
 import { ErrorApi, mensajeDe } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import {
-  AVISO_SIN_COBRO,
   confirmacionDeCambio,
   esSubida,
   fraseCambio,
   fraseCambioHecho,
   fraseUso,
+  precioPorMes,
   tarjetasDePlanes,
   textoBoton,
   useCambiarPlan,
   useHistorialPlan,
+  usePagarPlan,
   usePlan,
 } from '@/lib/plan';
 import { Aviso } from '@/ui/Aviso';
@@ -63,27 +65,57 @@ function Uso({
 export function PlanPage() {
   const me = useMe();
   const esDuenio = me.data?.rol === 'DUENIO';
-  const plan = usePlan();
+  const [params] = useSearchParams();
+  // Vuelve de Mercado Pago: el plan cambia cuando llega su aviso, así que se consulta seguido.
+  const volvioDePagar = params.has('pago');
+  const plan = usePlan(true, volvioDePagar ? 5000 : false);
   const historial = useHistorialPlan(esDuenio);
   const cambiar = useCambiarPlan();
+  const pagar = usePagarPlan();
+  const ocupado = cambiar.isPending || pagar.isPending;
   const [elegido, setElegido] = useState<Plan | null>(null);
   const [aviso, setAviso] = useState<{ tono: 'ok' | 'warn' | 'error'; texto: string } | null>(null);
   const cambios = historial.data?.pages.flatMap((p) => p.items) ?? [];
   const actual = plan.data?.plan;
-  const confirmacion = actual && elegido ? confirmacionDeCambio(actual, elegido) : null;
+  const confirmacion =
+    actual && elegido ? confirmacionDeCambio(actual, elegido, plan.data?.pruebaDias) : null;
+
+  useEffect(() => {
+    if (volvioDePagar)
+      setAviso({
+        tono: 'ok',
+        texto: 'Estamos confirmando el pago con Mercado Pago. Tu plan cambia en unos minutos.',
+      });
+  }, [volvioDePagar]);
+
+  const fallo = (err: unknown) =>
+    setAviso({
+      // Un 409 es una regla del plan, no una falla: se explica qué sobra.
+      tono: err instanceof ErrorApi && err.status === 409 ? 'warn' : 'error',
+      texto: mensajeDe(err),
+    });
 
   const confirmar = () => {
     if (!elegido) return;
     const nuevo = elegido;
     setAviso(null);
+    if (nuevo !== 'FREE') {
+      pagar.mutate(nuevo, {
+        onSuccess: (url) => window.location.assign(url),
+        onError: fallo,
+        onSettled: () => setElegido(null),
+      });
+      return;
+    }
     cambiar.mutate(nuevo, {
-      onSuccess: () => setAviso({ tono: 'ok', texto: fraseCambioHecho(nuevo) }),
-      onError: (err) =>
+      onSuccess: (d) =>
         setAviso({
-          // Un 409 es una regla del plan, no una falla: se explica qué sobra.
-          tono: err instanceof ErrorApi && err.status === 409 ? 'warn' : 'error',
-          texto: mensajeDe(err),
+          tono: 'ok',
+          texto: d.vence
+            ? `Listo: cancelaste el débito. Seguís en el plan ${NOMBRE_PLAN[d.plan]} hasta el ${formatearCalculo(d.vence)}.`
+            : fraseCambioHecho(nuevo),
         }),
+      onError: fallo,
       onSettled: () => setElegido(null),
     });
   };
@@ -105,6 +137,11 @@ export function PlanPage() {
       </header>
 
       {aviso && <Aviso tono={aviso.tono}>{aviso.texto}</Aviso>}
+      {plan.data?.vence && (
+        <Aviso tono="warn">
+          {`Cancelaste el débito automático: tu plan ${NOMBRE_PLAN[plan.data.plan]} sigue hasta el ${formatearCalculo(plan.data.vence)} y después pasa a Free.`}
+        </Aviso>
+      )}
 
       {plan.isPending && (
         <div className="card">
@@ -150,6 +187,14 @@ export function PlanPage() {
                       )}
                     </div>
                     <p className="text-sm text-t2">{t.detalle}</p>
+                    <p className="mt-3 text-xl font-bold tabular-nums">
+                      {t.plan === 'FREE' ? 'Gratis' : precioPorMes(t.plan)}
+                    </p>
+                    {t.plan !== 'FREE' && plan.data.pruebaDias > 0 && (
+                      <p className="text-xs text-t2">
+                        {plan.data.pruebaDias} días gratis para probar
+                      </p>
+                    )}
                     <ul className="mt-4 space-y-2 text-sm flex-1">
                       {t.incluye.map((x) => (
                         <li key={x} className="flex items-start gap-2">
@@ -164,10 +209,16 @@ export function PlanPage() {
                         className={`btn mt-5 ${
                           esSubida(plan.data.plan, t.plan) ? 'btn-primary' : 'btn-ghost'
                         }`}
-                        disabled={vigente || cambiar.isPending}
+                        disabled={
+                          (vigente && (t.plan === 'FREE' || plan.data.suscripcionActiva)) ||
+                          ocupado ||
+                          (t.plan !== 'FREE' && !plan.data.pagosDisponibles)
+                        }
                         onClick={() => setElegido(t.plan)}
                       >
-                        {textoBoton(plan.data.plan, t.plan)}
+                        {vigente && t.plan !== 'FREE' && !plan.data.suscripcionActiva
+                          ? `Pagar ${t.nombre}`
+                          : textoBoton(plan.data.plan, t.plan)}
                       </button>
                     )}
                   </Entrada>
@@ -175,7 +226,11 @@ export function PlanPage() {
               })}
             </div>
             <p className="text-xs text-t3 max-w-2xl">
-              {esDuenio ? AVISO_SIN_COBRO : 'Sólo el dueño del comercio puede cambiar el plan.'}
+              {!esDuenio
+                ? 'Sólo el dueño del comercio puede cambiar el plan.'
+                : plan.data.pagosDisponibles
+                  ? 'Precios por mes con IVA incluido. Se pagan con Mercado Pago, con débito automático, y podés cancelar cuando quieras.'
+                  : 'Los pagos todavía no están habilitados.'}
             </p>
           </section>
         </>
@@ -226,7 +281,7 @@ export function PlanPage() {
         titulo={confirmacion?.titulo ?? ''}
         textoConfirmar={confirmacion?.textoConfirmar}
         peligroso={confirmacion?.baja}
-        ocupado={cambiar.isPending}
+        ocupado={ocupado}
         onConfirmar={confirmar}
         onCancelar={() => setElegido(null)}
       >

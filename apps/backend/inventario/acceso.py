@@ -8,7 +8,7 @@ from django.db import IntegrityError, transaction
 from django.utils.module_loading import import_string
 from rest_framework.authentication import BaseAuthentication
 
-from . import errores, tenant
+from . import errores, pagos, tenant
 from .firebase import Identidad
 from .models import Comercio, Usuario
 
@@ -33,6 +33,11 @@ class FirebaseAuth(BaseAuthentication):
             raise errores.sin_permiso(
                 "Tu acceso a este comercio fue dado de baja. Hablá con el dueño."
             )
+        if usuario.comercio.plan_vence:
+            # Canceló la suscripción: terminado lo pagado, vuelve a FREE.
+            with tenant.como_sistema():
+                pagos.vencer(Comercio.objects.select_for_update().get(id=usuario.comercio_id), usuario.id)
+                usuario.comercio.refresh_from_db()
         tenant.entrar(
             tenant.Tenant(usuario.comercio_id, usuario.id, usuario.rol, usuario.comercio.plan)
         )

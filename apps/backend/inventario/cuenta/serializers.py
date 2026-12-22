@@ -69,6 +69,14 @@ class UsuarioPatchSerializer(serializers.Serializer):
         return datos
 
 
+class PagoPlanSerializer(serializers.Serializer):
+    _elegir = "Elegí un plan pago: PRO o PREMIUM."
+    plan = serializers.ChoiceField(
+        ["PRO", "PREMIUM"],
+        error_messages={"invalid_choice": _elegir, "required": _elegir, "null": _elegir},
+    )
+
+
 class CambioPlanSerializer(serializers.Serializer):
     _elegir = "Elegí un plan: FREE, PRO o PREMIUM."
     plan = serializers.ChoiceField(

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AVISO_SIN_COBRO,
   confirmacionDeCambio,
   esSubida,
   fraseCambio,
@@ -74,12 +73,15 @@ describe('cambio de plan', () => {
     expect(textoBoton('PRO', 'FREE')).toBe('Bajar a Free');
   });
 
-  it('CP-14.6 al subir dice qué se habilita y que no tiene cobro', () => {
-    expect(confirmacionDeCambio('PRO', 'PREMIUM')).toEqual({
+  it('CP-14.6 al subir dice qué se habilita, el precio y la prueba', () => {
+    expect(confirmacionDeCambio('PRO', 'PREMIUM', 14)).toEqual({
       titulo: '¿Pasar al plan Premium?',
-      textoConfirmar: 'Subir a Premium',
+      textoConfirmar: 'Ir a pagar',
       baja: false,
-      parrafos: ['Se habilita: Comparador de proveedores y Asistente con IA.', AVISO_SIN_COBRO],
+      parrafos: [
+        'Se habilita: Comparador de proveedores y Asistente con IA.',
+        'Se paga con Mercado Pago: $ 49.000 por mes, IVA incluido, con débito automático. Los primeros 14 días son gratis. Podés cancelar cuando quieras.',
+      ],
     });
   });
 
@@ -91,13 +93,13 @@ describe('cambio de plan', () => {
       'Deja de estar disponible: Alertas de reposición, Pérdidas por falta de stock, Stock parado, Órdenes de compra, Reportes semanales, Precios frente a la inflación, Remarcación asistida, Tiendas online, Comparador de proveedores y Asistente con IA.',
       'No se borra nada: tus datos quedan guardados y vuelven cuando subas de plan.',
       'El plan Free admite hasta 50 productos activos y 1 usuario.',
-      AVISO_SIN_COBRO,
+      'Se cancela el débito automático. Lo que ya pagaste lo seguís usando hasta el fin del período.',
     ]);
     // De Premium a Pro no hay límites que avisar.
     expect(confirmacionDeCambio('PREMIUM', 'PRO').parrafos).toEqual([
       'Deja de estar disponible: Comparador de proveedores y Asistente con IA.',
       'No se borra nada: tus datos quedan guardados y vuelven cuando subas de plan.',
-      AVISO_SIN_COBRO,
+      'Se paga con Mercado Pago: $ 25.000 por mes, IVA incluido, con débito automático. Podés cancelar cuando quieras.',
     ]);
   });
 

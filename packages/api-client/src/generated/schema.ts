@@ -1195,7 +1195,7 @@ export interface paths {
         put?: never;
         /**
          * Cambiar el plan del comercio (HU-14)
-         * @description Rige desde el pedido siguiente, sin cerrar sesión, y no tiene cobro. Bajar de plan no borra datos. Para bajar a FREE el comercio tiene que entrar en sus límites de productos y usuarios activos.
+         * @description Sólo para bajar a FREE: los planes pagos se contratan con `POST /plan/checkout`. Si hay una suscripción, se cancela en Mercado Pago y el plan sigue hasta el fin del período pagado (`vence`). Bajar de plan no borra datos. Para bajar a FREE el comercio tiene que entrar en sus límites de productos y usuarios activos.
          */
         post: operations["PlansController_cambiar"];
         delete?: never;
@@ -1337,6 +1337,26 @@ export interface paths {
         put?: never;
         /** Volver a intentar un pedido que quedó para revisar */
         post: operations["Tiendas_registrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plan/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suscribirse a un plan pago con Mercado Pago
+         * @description Devuelve la dirección de Mercado Pago donde el dueño se suscribe. El plan cambia cuando Mercado Pago avisa que la suscripción quedó autorizada.
+         */
+        post: operations["PlansController_pagar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3637,6 +3657,21 @@ export interface components {
             limites: components["schemas"]["LimitesPlanDto"];
             uso: components["schemas"]["UsoPlanDto"];
             funcionalidades: components["schemas"]["FuncionalidadPlanDto"][];
+            /** @description Pesos por mes, IVA incluido. */
+            precios: {
+                PRO: number;
+                PREMIUM: number;
+            };
+            /** @description Días gratis antes del primer cobro; 0 si ya tuvo un plan pago. */
+            pruebaDias: number;
+            /** @description false si el servidor no tiene Mercado Pago configurado. */
+            pagosDisponibles: boolean;
+            suscripcionActiva: boolean;
+            /**
+             * Format: date-time
+             * @description Canceló la suscripción: el plan sigue hasta esta fecha y después pasa a FREE.
+             */
+            vence: string | null;
         };
         CambioPlanBodyDto: {
             /**
@@ -3746,6 +3781,14 @@ export interface components {
             clave?: string | null;
             /** @description Sólo WooCommerce: la clave secreta del cliente (cs_…) */
             secreto?: string | null;
+        };
+        PagoPlanBodyDto: {
+            /** @enum {string} */
+            plan: "PRO" | "PREMIUM";
+        };
+        PagoPlanDto: {
+            /** @description Dirección de Mercado Pago donde el dueño se suscribe. */
+            url: string;
         };
     };
     responses: never;
@@ -8056,7 +8099,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
-            /** @description `details.motivo`: `MISMO_PLAN` o `SUPERA_LIMITES`, con `details.excesos` (recurso, cantidad y límite) */
+            /** @description `details.motivo`: `MISMO_PLAN`, `SUPERA_LIMITES` (con `details.excesos`: recurso, cantidad y límite) o `REQUIERE_PAGO` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8537,6 +8580,72 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorDto"];
                 };
             };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+        };
+    };
+    PlansController_pagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagoPlanBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagoPlanDto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Sólo el dueño cambia el plan */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description `details.motivo`: `MISMO_PLAN` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            /** @description Mercado Pago no está configurado o no responde */
             503: {
                 headers: {
                     [name: string]: unknown;

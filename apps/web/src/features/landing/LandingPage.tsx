@@ -1,4 +1,4 @@
-import { tarjetasDePlanes } from '@/lib/plan-formato';
+import { precioPorMes, tarjetasDePlanes } from '@/lib/plan-formato';
 import { LIMITES_PLAN, type Plan } from '@inventariosmart/shared';
 import {
   ArrowRight,
@@ -99,8 +99,8 @@ const PASOS = [
 /** Lo propio de la portada; qué incluye cada plan sale del catálogo compartido (HU-14). */
 const PORTADA: Record<Plan, { precio: string; boton: string; destacado: boolean }> = {
   FREE: { precio: 'Gratis', boton: 'Empezar con Free', destacado: false },
-  PRO: { precio: 'Pago mensual', boton: 'Elegir Pro', destacado: true },
-  PREMIUM: { precio: 'Pago mensual', boton: 'Elegir Premium', destacado: false },
+  PRO: { precio: precioPorMes('PRO'), boton: 'Elegir Pro', destacado: true },
+  PREMIUM: { precio: precioPorMes('PREMIUM'), boton: 'Elegir Premium', destacado: false },
 };
 
 const PLANES = tarjetasDePlanes().map((t) => ({

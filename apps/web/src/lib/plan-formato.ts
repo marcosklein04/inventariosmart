@@ -2,6 +2,7 @@ import {
   LIMITES_PLAN,
   NOMBRE_PLAN,
   PLANES,
+  PRECIO_PLAN,
   diferenciaDePlanes,
   funcionalidadesPropias,
   planCumple,
@@ -15,10 +16,10 @@ import {
 
 export const RUTA_PLAN = '/configuracion/plan';
 
-export const AVISO_SIN_COBRO =
-  'El cambio es inmediato y no tiene cobro: este proyecto no integra un medio de pago.';
-
 const entero = new Intl.NumberFormat('es-AR');
+
+/** "$ 25.000 por mes" */
+export const precioPorMes = (plan: Plan) => `$ ${entero.format(PRECIO_PLAN[plan])} por mes`;
 
 const DETALLE_PLAN: Record<Plan, string> = {
   FREE: 'Para empezar',
@@ -104,7 +105,11 @@ export interface ConfirmacionCambio {
 }
 
 /** Qué se le dice al dueño antes de cambiar de plan (CP-14.6). */
-export function confirmacionDeCambio(actual: Plan, nuevo: Plan): ConfirmacionCambio {
+export function confirmacionDeCambio(
+  actual: Plan,
+  nuevo: Plan,
+  pruebaDias = 0,
+): ConfirmacionCambio {
   const { seHabilitan, dejanDeEstar } = diferenciaDePlanes(actual, nuevo);
   const baja = !esSubida(actual, nuevo);
   const parrafos: string[] = [];
@@ -123,10 +128,20 @@ export function confirmacionDeCambio(actual: Plan, nuevo: Plan): ConfirmacionCam
       `El plan ${NOMBRE_PLAN[nuevo]} admite hasta ${entero.format(limites.productos)} productos activos y ${limites.usuarios === 1 ? '1 usuario' : `${limites.usuarios} usuarios`}.`,
     );
   }
-  parrafos.push(AVISO_SIN_COBRO);
+  if (nuevo === 'FREE') {
+    parrafos.push(
+      'Se cancela el débito automático. Lo que ya pagaste lo seguís usando hasta el fin del período.',
+    );
+  } else {
+    parrafos.push(
+      `Se paga con Mercado Pago: ${precioPorMes(nuevo)}, IVA incluido, con débito automático.${
+        pruebaDias > 0 ? ` Los primeros ${pruebaDias} días son gratis.` : ''
+      } Podés cancelar cuando quieras.`,
+    );
+  }
   return {
     titulo: `¿Pasar al plan ${NOMBRE_PLAN[nuevo]}?`,
-    textoConfirmar: textoBoton(actual, nuevo),
+    textoConfirmar: nuevo === 'FREE' ? textoBoton(actual, nuevo) : 'Ir a pagar',
     baja,
     parrafos,
   };

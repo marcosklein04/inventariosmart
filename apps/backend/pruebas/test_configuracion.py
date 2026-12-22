@@ -47,25 +47,28 @@ class Configuracion(SimpleTestCase):
         a = cargar()
         self.assertEqual(a.ANTHROPIC_API_KEY, "")
         self.assertEqual(a.ANTHROPIC_MODEL, "claude-sonnet-5")
-        self.assertEqual(a.ASISTENTE_LIMITE_DIARIO, 50)
-        self.assertEqual(a.ASISTENTE_LIMITE_GLOBAL, 500)
+        self.assertEqual(a.ASISTENTE_LIMITE_DIARIO, 20)
+        self.assertEqual(a.ASISTENTE_LIMITE_MENSUAL, 300)
+        self.assertEqual(a.ASISTENTE_LIMITE_GLOBAL, 2000)
         self.assertEqual(cargar(ANTHROPIC_API_KEY="").ANTHROPIC_API_KEY, "")
 
     def test_5_toma_la_clave_el_modelo_y_el_limite_del_asistente(self):
         a = cargar(
             ANTHROPIC_API_KEY=" clave-de-prueba ",
             ANTHROPIC_MODEL="claude-opus-5-5",
-            ASISTENTE_LIMITE_DIARIO="20",
+            ASISTENTE_LIMITE_DIARIO="30",
         )
         self.assertEqual(a.ANTHROPIC_API_KEY, "clave-de-prueba")
         self.assertEqual(a.ANTHROPIC_MODEL, "claude-opus-5-5")
-        self.assertEqual(a.ASISTENTE_LIMITE_DIARIO, 20)
+        self.assertEqual(a.ASISTENTE_LIMITE_DIARIO, 30)
 
     def test_6_rechaza_un_limite_diario_del_asistente_menor_a_uno(self):
         with self.assertRaisesRegex(ImproperlyConfigured, "ASISTENTE_LIMITE_DIARIO"):
             cargar(ASISTENTE_LIMITE_DIARIO="0")
         with self.assertRaisesRegex(ImproperlyConfigured, "ASISTENTE_LIMITE_GLOBAL"):
             cargar(ASISTENTE_LIMITE_GLOBAL="0")
+        with self.assertRaisesRegex(ImproperlyConfigured, "ASISTENTE_LIMITE_MENSUAL"):
+            cargar(ASISTENTE_LIMITE_MENSUAL="0")
 
     def test_7_muchos_clientes_no_borran_la_cuenta_de_pedidos_de_otro(self):
         self.addCleanup(cache.clear)

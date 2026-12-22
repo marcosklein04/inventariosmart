@@ -778,6 +778,14 @@ class Asistente(Prueba):
         )
         self.enviar({"mensaje": "Otro día"}, self.carlos)
 
+    def test_21a_limite_mensual_por_comercio(self):
+        self.enviar({"mensaje": "Primera del mes"}, self.carlos)
+        self.modelo.reiniciar()
+        with self.settings(ASISTENTE_LIMITE_MENSUAL=1):
+            r = self.enviar({"mensaje": "Una más"}, self.carlos, espera=429)
+        self.assertRegex(r["message"], "por mes")
+        self.assertEqual(self.modelo.pedidos, [])
+
     def test_21b_limite_diario_entre_todos_los_comercios(self):
         self.enviar({"mensaje": "Una consulta de otro comercio"}, self.carlos)
         self.modelo.reiniciar()

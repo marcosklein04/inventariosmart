@@ -2,6 +2,11 @@
 La web tiene la misma lista en `packages/shared/src/planes.ts`."""
 
 ORDEN = {"FREE": 0, "PRO": 1, "PREMIUM": 2}
+
+# Pesos por mes, IVA incluido. La web tiene los mismos en `packages/shared/src/planes.ts`.
+PRECIOS = {"PRO": 25000, "PREMIUM": 49000}
+# Días gratis antes del primer cobro; sólo la primera vez que el comercio paga un plan.
+PRUEBA_DIAS = 14
 NOMBRE = {"FREE": "Free", "PRO": "Pro", "PREMIUM": "Premium"}
 
 # None es sin tope.

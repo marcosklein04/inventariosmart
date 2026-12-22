@@ -132,13 +132,21 @@ BCRA_API_URL = env.str("BCRA_API_URL", "https://api.bcra.gob.ar/estadisticas/v4.
 # Asistente (HU-08): sin clave, responde que no está disponible.
 ANTHROPIC_API_KEY = env.str("ANTHROPIC_API_KEY", "").strip()
 ANTHROPIC_MODEL = env.str("ANTHROPIC_MODEL", "claude-sonnet-5")
-ASISTENTE_LIMITE_DIARIO = env.int("ASISTENTE_LIMITE_DIARIO", 50)
-# El primero es por comercio; el segundo, entre todos: acota lo que se gasta en un día.
-ASISTENTE_LIMITE_GLOBAL = env.int("ASISTENTE_LIMITE_GLOBAL", 500)
-if ASISTENTE_LIMITE_DIARIO < 1 or ASISTENTE_LIMITE_GLOBAL < 1:
+ASISTENTE_LIMITE_DIARIO = env.int("ASISTENTE_LIMITE_DIARIO", 20)
+# Por comercio y por mes: lo que cuesta la IA queda debajo de lo que paga el plan Premium.
+ASISTENTE_LIMITE_MENSUAL = env.int("ASISTENTE_LIMITE_MENSUAL", 300)
+# Los de arriba son por comercio; este, entre todos: acota lo que se gasta en un día.
+ASISTENTE_LIMITE_GLOBAL = env.int("ASISTENTE_LIMITE_GLOBAL", 2000)
+if min(ASISTENTE_LIMITE_DIARIO, ASISTENTE_LIMITE_MENSUAL, ASISTENTE_LIMITE_GLOBAL) < 1:
     raise ImproperlyConfigured(
-        "ASISTENTE_LIMITE_DIARIO y ASISTENTE_LIMITE_GLOBAL deben ser 1 o más"
+        "ASISTENTE_LIMITE_DIARIO, ASISTENTE_LIMITE_MENSUAL y ASISTENTE_LIMITE_GLOBAL deben ser 1 o más"
     )
+
+# Cobro de los planes con Mercado Pago (pagos.py). Sin token, no se puede subir de plan.
+MERCADOPAGO_ACCESS_TOKEN = env.str("MERCADOPAGO_ACCESS_TOKEN", "").strip()
+# La "clave secreta" de las notificaciones: sin ella se rechazan todos los avisos.
+MERCADOPAGO_WEBHOOK_SECRET = env.str("MERCADOPAGO_WEBHOOK_SECRET", "").strip()
+MERCADOPAGO_API_URL = env.str("MERCADOPAGO_API_URL", "https://api.mercadopago.com")
 
 # Tiendas online (HU-20). Cifra las credenciales guardadas; sin ella no se ofrece ninguna. Si
 # cambia, las tiendas se tienen que volver a conectar.

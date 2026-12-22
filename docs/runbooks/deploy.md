@@ -160,11 +160,23 @@ tiene datos de los comercios. Si se pierde el VPS, se pierde también; copiarlo 
 una computadora con `scp`. El resultado de cada noche: `journalctl -t inventario-respaldo`. Para volver a uno:
 [restore.md](restore.md).
 
+## Cobro de los planes (Mercado Pago)
+
+Pro y Premium se pagan con una suscripción de Mercado Pago (precios en `inventario/planes.py` y
+`packages/shared/src/planes.ts`). El dueño toca **Pagar** en **Plan**, paga en Mercado Pago y el plan cambia cuando
+llega el aviso a `POST /api/v1/billing/mercadopago/webhook`. Si cancela, el plan sigue hasta el fin de lo pagado y
+después pasa a Free.
+
+1. En Mercado Pago Developers, en tu aplicación: **Credenciales de producción** → copiá el *Access token*.
+2. **Webhooks** → URL de producción `https://<tu-dominio>/api/v1/billing/mercadopago/webhook`, evento **Planes y
+   suscripciones**. Guardá y copiá la **clave secreta**.
+3. En el servidor, cargá los dos en `apps/backend/.env` (`MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`) y
+   reiniciá la API.
+
 ## Cambiar el plan de un comercio
 
-Desde HU-14 el dueño cambia el plan en la web, en **Plan** (`POST /api/v1/plan/change`), y cada cambio queda en
-`cambio_plan`. Ya no hace falta escribir en la base: un `UPDATE` directo sobre `comercio.plan` saltea las reglas de
-límites y no deja registro en el historial.
+El dueño cambia el plan en la web, en **Plan**, y cada cambio queda en `cambio_plan`. Para regalar un plan (una
+cuenta de prueba, por ejemplo), cambialo desde el admin de Django: no pasa por Mercado Pago.
 
 La API lee el plan en cada pedido: el cambio aplica sin reiniciar la API.
 

@@ -86,8 +86,11 @@ export function Terminos() {
         <h2>4. Planes</h2>
         <p>
           El plan Free es gratuito y tiene límites de productos y usuarios. Los planes Pro y Premium
-          suman funciones y se pagan por mes; el precio y la forma de pago se acuerdan al
-          contratarlos. Si cambiamos un precio, te avisamos con al menos 30 días de anticipación y
+          suman funciones y se pagan por mes con Mercado Pago, con débito automático, al precio
+          publicado en la página Plan. La primera vez que contratás un plan pago tenés 14 días de
+          prueba sin cargo. Podés cancelar cuando quieras desde la página Plan: no se cobra el mes
+          siguiente y lo ya pagado lo seguís usando hasta el fin del período, sin devolución
+          proporcional. Si cambiamos un precio, te avisamos con al menos 30 días de anticipación y
           podés dar de baja el plan antes de que rija.
         </p>
       </section>
