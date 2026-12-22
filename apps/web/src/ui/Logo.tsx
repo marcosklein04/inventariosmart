@@ -1,6 +1,23 @@
-import { BarChart3 } from 'lucide-react';
+/**
+ * Logo de InventarioSmart: una caja de cartón con su cinta, como las del camión de la portada, en
+ * tinta sobre baldosa ámbar. El mismo dibujo está en public/favicon.svg.
+ */
+function Marca({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden>
+      <path d="M16 3 28 9.5v13L16 29 4 22.5v-13z" fill="currentColor" />
+      <path d="M16 3 28 9.5 16 16 4 9.5z" fill="var(--color-brand)" opacity=".55" />
+      <path
+        d="M9.8 6.3 22 12.9v5.2"
+        fill="none"
+        stroke="var(--color-brand)"
+        strokeWidth="2.4"
+        strokeLinecap="square"
+      />
+    </svg>
+  );
+}
 
-/** Logo de InventarioSmart: baldosa ámbar con el glifo en tinta (web-redesign D6). */
 export function Logo({
   conTexto = true,
   grande = false,
@@ -11,13 +28,18 @@ export function Logo({
   className?: string;
 }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 font-extrabold tracking-tight ${className}`}>
+    <span className={`inline-flex items-center gap-2.5 tracking-tight ${className}`}>
       <span
-        className={`${grande ? 'w-10 h-10 rounded-xl' : 'w-8 h-8 rounded-lg'} bg-brand text-on-brand grid place-items-center shrink-0 shadow-[0_6px_16px_-8px_var(--color-glow)]`}
+        className={`${grande ? 'w-10 h-10 rounded-xl p-2' : 'w-8 h-8 rounded-lg p-1.5'} bg-brand text-on-brand grid place-items-center shrink-0`}
       >
-        <BarChart3 className={grande ? 'w-5 h-5' : 'w-4 h-4'} aria-hidden />
+        <Marca className="w-full h-full" />
       </span>
-      {conTexto && <span className={grande ? 'text-xl' : ''}>InventarioSmart</span>}
+      {conTexto && (
+        <span className={grande ? 'text-xl' : 'text-[17px]'}>
+          <span className="font-medium">Inventario</span>
+          <span className="font-extrabold">Smart</span>
+        </span>
+      )}
     </span>
   );
 }

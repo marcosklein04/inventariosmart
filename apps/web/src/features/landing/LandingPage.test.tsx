@@ -66,7 +66,7 @@ describe('portada con escenas 3D (landing-3d)', () => {
   it('las escenas van ocultas para lectores y sin three ni recursos externos', () => {
     const { container } = montar();
     const imagenes = [...container.querySelectorAll('img[src*="escena-"]')];
-    expect(imagenes.length).toBe(3);
+    expect(imagenes.length).toBe(1);
     for (const img of imagenes) expect(img.getAttribute('aria-hidden')).toBe('true');
     for (const el of container.querySelectorAll('[src], [href]')) {
       const destino = el.getAttribute('src') ?? el.getAttribute('href')!;

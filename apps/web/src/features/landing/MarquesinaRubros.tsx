@@ -18,11 +18,14 @@ function Fila({ oculta = false }: { oculta?: boolean }) {
   return (
     <ul
       aria-hidden={oculta || undefined}
-      className="flex shrink-0 items-center gap-3 pr-3"
+      className="flex shrink-0 items-center"
       aria-label={oculta ? undefined : 'Rubros de los comercios que validaron la idea'}
     >
       {RUBROS.map((r) => (
-        <li key={r} className="chip whitespace-nowrap">
+        <li
+          key={r}
+          className="whitespace-nowrap px-6 text-sm font-semibold uppercase tracking-[0.18em] text-t3 after:content-['·'] after:ml-12 after:text-brand-3"
+        >
           {r}
         </li>
       ))}
@@ -47,7 +50,7 @@ export function MarquesinaRubros() {
           aria-label="Rubros de los comercios que validaron la idea"
         >
           {RUBROS.map((r) => (
-            <li key={r} className="chip">
+            <li key={r} className="text-sm font-semibold uppercase tracking-[0.18em] text-t3 mr-6">
               {r}
             </li>
           ))}
@@ -56,7 +59,7 @@ export function MarquesinaRubros() {
     );
   }
   return (
-    <div className="overflow-hidden py-4 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+    <div className="overflow-hidden py-6 border-y border-line [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
       <m.div className="flex w-max" style={{ x }}>
         <Fila />
         <Fila oculta />

@@ -140,20 +140,28 @@ function Lista({
   const Icono = positiva ? Check : X;
   return (
     <div>
-      <h3 className="sr-only">{titulo}</h3>
-      <Escalonado como="ul" className="flex flex-col gap-3">
+      <h3
+        className={`text-xs font-semibold uppercase tracking-[0.25em] pb-3 border-b ${
+          positiva ? 'text-brand-3 border-brand/40' : 'text-t3 border-line-2'
+        }`}
+      >
+        {titulo}
+      </h3>
+      <Escalonado como="ul" className="flex flex-col">
         {items.map((texto) => (
-          <Item como="li" desde={positiva ? 'derecha' : 'izquierda'} key={texto}>
-            {/* El movimiento al pasar el mouse va en la tarjeta: al li lo maneja Motion. */}
-            <div className="card p-4 flex gap-3 items-start hover:-translate-y-1 hover:shadow-2">
-              <Icono
-                className={`w-[18px] h-[18px] shrink-0 mt-0.5 ${positiva ? 'text-ok' : 'text-crit'}`}
-                aria-hidden
-              />
-              <span className={`text-sm leading-snug ${positiva ? 'text-t1' : 'text-t2'}`}>
-                {texto}
-              </span>
-            </div>
+          <Item
+            como="li"
+            desde={positiva ? 'derecha' : 'izquierda'}
+            key={texto}
+            className="py-4 border-b border-line flex gap-3 items-start"
+          >
+            <Icono
+              className={`w-[18px] h-[18px] shrink-0 mt-0.5 ${positiva ? 'text-ok' : 'text-crit/70'}`}
+              aria-hidden
+            />
+            <span className={`text-sm leading-snug ${positiva ? 'text-t1' : 'text-t3'}`}>
+              {texto}
+            </span>
           </Item>
         ))}
       </Escalonado>
@@ -167,32 +175,30 @@ export function FrenteAFrente() {
     <section
       id="diferencia"
       aria-labelledby="diferencia-titulo"
-      className="max-w-6xl mx-auto px-4 md:px-6 py-12 flex flex-col items-center gap-9 scroll-mt-14"
+      className="max-w-6xl mx-auto px-4 md:px-6 py-20 sm:py-28 flex flex-col gap-14 scroll-mt-14"
     >
-      <Revelar className="flex flex-col items-center gap-5 text-center">
-        <p className="etiqueta etiqueta-acento !text-sm !px-4 !py-1.5">
+      <Revelar className="max-w-2xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-3 flex items-center gap-2">
           <ArrowLeftRight className="w-4 h-4" aria-hidden />
           Antes y después
         </p>
         <h2
           id="diferencia-titulo"
-          className="font-extrabold tracking-tight text-[clamp(28px,4vw,48px)] leading-[1.15] m-0"
+          className="mt-3 font-extrabold tracking-tight text-[clamp(30px,4.2vw,52px)] leading-[1.08] m-0"
         >
           Dejá de apagar incendios.
           <br />
-          <span className="inline-block pb-1 bg-[linear-gradient(90deg,var(--color-brand),var(--color-warn))] bg-clip-text text-transparent">
-            Manejá tu comercio con datos.
-          </span>
+          <span className="text-t3">Manejá tu comercio con datos.</span>
         </h2>
       </Revelar>
 
-      <div className="w-full flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-9 lg:items-center">
+      <div className="w-full flex flex-col gap-10 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-12 lg:items-center">
         <Lista titulo="Con la planilla" items={CON_PLANILLA} positiva={false} />
         <Revelar
           desde="escala"
           className="order-first lg:order-none self-center flex justify-center"
         >
-          <div className="latido relative rounded-full overflow-hidden card-inversa shadow-3 size-[clamp(200px,22vw,320px)] grid place-items-center">
+          <div className="rounded-3xl card-inversa shadow-3 size-[clamp(200px,20vw,280px)] grid place-items-center">
             <AnimacionReposicion />
           </div>
         </Revelar>

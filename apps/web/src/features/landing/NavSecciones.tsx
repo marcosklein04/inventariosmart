@@ -2,14 +2,15 @@ import { m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 
 export const SECCIONES = [
+  { id: 'como', texto: 'Cómo funciona' },
   { id: 'diferencia', texto: 'Antes y después' },
   { id: 'servicios', texto: 'Servicios' },
-  { id: 'como', texto: 'Cómo funciona' },
   { id: 'argentina', texto: 'Argentina' },
   { id: 'planes', texto: 'Planes' },
 ];
 
-const ENLACE = 'relative z-10 px-3 py-2 rounded-lg text-t2 hover:text-t1 transition-colors';
+const ENLACE =
+  'relative z-10 px-3 py-2 rounded-lg text-t2 hover:text-t1 transition-colors whitespace-nowrap';
 
 /**
  * Navegación de la portada con una píldora que sigue a la sección visible (landing-3d D6). Se
@@ -47,7 +48,7 @@ export function NavSecciones() {
   return (
     <nav
       ref={nav}
-      className="relative hidden md:flex items-center gap-1 ml-4 text-sm"
+      className="relative hidden lg:flex items-center gap-1 ml-4 text-sm"
       aria-label="Secciones"
     >
       <m.span

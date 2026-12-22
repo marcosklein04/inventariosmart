@@ -1,7 +1,7 @@
 // Dónde va cada caja del "depósito vivo" (landing-3d D3): en las estanterías, en el gráfico de
 // barras del panel y sobre la curva de margen. Puro: posiciones, escalas y giros, sin three.
 
-/** Alturas del gráfico del panel del hero (`ui/GraficaBarras`). */
+/** Alturas del gráfico del panel del hero. */
 export const ALTURAS_PANEL = [38, 52, 46, 64, 58, 76, 70, 88];
 
 export const LADO_CAJA = 0.22;
