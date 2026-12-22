@@ -26,20 +26,26 @@ export function BuscadorProducto({
   };
 
   return (
-    <div className="relative">
-      <Search className="w-4 h-4 text-t3 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden />
-      <input
-        type="search"
-        value={busqueda}
-        onChange={(e) => setBusqueda(e.target.value)}
-        placeholder="Buscar por código o nombre…"
-        aria-label="Buscar producto"
-        autoFocus
-        aria-invalid={error ? true : undefined}
-        className={`w-full rounded-xl bg-field border pl-9 pr-4 py-3 text-sm outline-none focus:ring-4 focus:ring-brand/15 ${
-          error ? 'border-crit/60 focus:border-crit' : 'border-line focus:border-brand-2'
-        }`}
-      />
+    <div>
+      {/* La lupa se centra sobre el campo solo: con la lista abierta, el contenedor crece. */}
+      <div className="relative">
+        <Search
+          className="w-4 h-4 text-t3 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          aria-hidden
+        />
+        <input
+          type="search"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar por código o nombre…"
+          aria-label="Buscar producto"
+          autoFocus
+          aria-invalid={error ? true : undefined}
+          className={`w-full rounded-xl bg-field border pl-9 pr-4 py-3 text-sm outline-none focus:ring-4 focus:ring-brand/15 ${
+            error ? 'border-crit/60 focus:border-crit' : 'border-line focus:border-brand-2'
+          }`}
+        />
+      </div>
       {error && <span className="block text-xs text-crit mt-1.5">{error}</span>}
       {(q || resultados.length > 0) && (
         <ul className="mt-2 rounded-xl border border-line divide-y divide-line overflow-hidden">
