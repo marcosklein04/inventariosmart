@@ -14,7 +14,7 @@ flutter pub get
 flutter run --dart-define=API_URL=http://10.0.2.2:3000
 ```
 
-`10.0.2.2` es la máquina anfitriona vista desde el emulador. Para un teléfono físico en la misma red usá la IP de la PC; para producción, la URL de Render.
+`10.0.2.2` es la máquina anfitriona vista desde el emulador. Para un teléfono físico en la misma red usá la IP de la PC; para producción, `https://inventario.softstudio.com.ar`.
 
 ## Verificar
 
