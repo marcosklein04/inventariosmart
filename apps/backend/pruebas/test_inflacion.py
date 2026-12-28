@@ -477,6 +477,21 @@ class Inflacion(Prueba):
         self.assertEqual(len(r["meses"]), 6)
         self.assertEqual(r["series"]["ipc"][5], "113.67")
 
+    def test_16b_el_ultimo_mes_sale_de_la_inflacion_del_bcra_si_falta_el_indice(self):
+        septiembre = IndicadorEconomico.objects.using("duenio").create(
+            serie="INFLACION_MENSUAL", fecha=date(2026, 9, 30), valor=Decimal("1.5"), fuente="BCRA"
+        )
+        self.addCleanup(septiembre.delete, using="duenio")
+        self.assertIncluye(
+            self.indicadores(espera=200).json(),
+            {"ipc": {"valor": "12460.92", "periodo": "2026-09", "fuente": "INDEC"}},
+        )
+        r = self.comparacion("?desde=2026-04")
+        self.assertIncluye(r, {"desde": "2026-04", "hasta": "2026-09"})
+        self.assertEqual(r["series"]["ipc"][5], "111.26")
+        # Bienes no tiene equivalente en el BCRA: queda sin dato ese mes.
+        self.assertIsNone(r["series"]["ipcBienes"][5])
+
     def test_17_cp_15_3b_recorta_el_periodo_al_ultimo_mes_con_ipc_publicado(self):
         r = self.comparacion("?desde=2026-04&hasta=2026-09")
         self.assertIncluye(r, {"desde": "2026-04", "hasta": "2026-08", "recortado": True})

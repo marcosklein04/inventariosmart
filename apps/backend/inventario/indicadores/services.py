@@ -8,7 +8,7 @@ from django.db import connection
 
 from .. import tenant, tiempo
 from ..api import iso
-from ..calculo import redondear
+from ..calculo import CIEN, redondear
 from ..campos import ahora
 from ..models import IndicadorActualizacion, IndicadorEconomico
 from . import fuentes
@@ -115,17 +115,14 @@ def obtener():
         i = ultimos.get(serie)
         return i and {"valor": redondear(i.valor), "fecha": i.fecha.isoformat(), "fuente": i.fuente}
 
-    ipc = ultimos.get("IPC_GENERAL")
+    general, _ = ipc_mensual()
+    periodo = next(reversed(general), None)
     return {
         "inflacionMensual": valor("INFLACION_MENSUAL"),
         "inflacionInteranual": valor("INFLACION_INTERANUAL"),
         "dolarMinorista": valor("USD_MINORISTA"),
-        "ipc": ipc
-        and {
-            "valor": redondear(ipc.valor),
-            "periodo": tiempo.a_mes(ipc.fecha),
-            "fuente": ipc.fuente,
-        },
+        "ipc": periodo
+        and {"valor": redondear(general[periodo]), "periodo": periodo, "fuente": "INDEC"},
         **_vigencia(),
     }
 
@@ -137,4 +134,12 @@ def ipc_mensual():
         "fecha"
     ):
         (general if i.serie == "IPC_GENERAL" else bienes)[tiempo.a_mes(i.fecha)] = i.valor
+    # datos.gob.ar suma el último IPC semanas después de que el INDEC lo publica; el BCRA republica
+    # antes la variación mensual. Con ella se estiran los meses que siguen al último índice.
+    ultimo = next(reversed(general), None)
+    for i in IndicadorEconomico.objects.filter(serie="INFLACION_MENSUAL").order_by("fecha"):
+        mes = tiempo.a_mes(i.fecha)
+        if ultimo and mes == tiempo.sumar_meses(ultimo, 1):
+            general[mes] = general[ultimo] * (1 + i.valor / CIEN)
+            ultimo = mes
     return general, bienes
